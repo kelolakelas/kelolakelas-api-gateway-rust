@@ -1,0 +1,128 @@
+#!/bin/sh
+# This adapter is executed only by the audited isolated collector.
+set -eu
+fail() { printf '%s\n' "$*" >&2; exit 1; }
+[ "$#" = 5 ] || fail 'usage: launcher --abi kelolakelas.local-fixture/v1 capabilities|up|reset|down --issue 244'
+[ "$1" = --abi ] && [ "$2" = kelolakelas.local-fixture/v1 ] && [ "$4" = --issue ] && [ "$5" = 244 ] || fail 'unsupported ABI or issue'
+operation=$3
+case "$operation" in capabilities|up|reset|down) ;; *) fail 'unsupported operation';; esac
+if [ "$operation" = capabilities ]; then
+    printf '%s\n' '{"version":"kelolakelas.local-fixture/v1","modes":["all-go"],"operations":["up","reset","down"],"testOnly":false}'
+    exit 0
+fi
+[ "${KEL_FIXTURE_MODE:-all-go}" = all-go ] || fail 'mixed/all-rust require later parity implementations; no fallback'
+[ "${KEL_FIXTURE_BIN:-}" = /tmp/bin ] && [ "${KEL_FIXTURE_SOURCE:-}" = /tmp/oracle ] || fail 'sealed sandbox paths required; do not run on host'
+[ "${DB_HOST:-127.0.0.1}" = 127.0.0.1 ] && [ "${DB_USER:-fixture}" = fixture ] || fail 'only local fixture DB allowed'
+[ -z "${DATABASE_URL:-}" ] && [ -z "${DB_NAME:-}" ] && [ -z "${DB_PASSWORD:-}" ] || fail 'ambient database credentials/target refused'
+# Only bounded numeric port overrides cross into child processes.
+pg_port=${DB_PORT:-5432}
+academic_port=${KEL_FIXTURE_ACADEMIC_DB_PORT:-${ACADEMIC_DB_PORT:-5433}}
+redis_port=${REDIS_PORT:-6379}
+identity_port=${KEL_FIXTURE_IDENTITY_PORT:-8080}
+academic_http_port=${KEL_FIXTURE_ACADEMIC_PORT:-8081}
+billing_port=${KEL_FIXTURE_BILLING_PORT:-8082}
+chat_port=${KEL_FIXTURE_CHAT_PORT:-8083}
+gateway_port=${KEL_FIXTURE_GATEWAY_PORT:-8000}
+for port in "$pg_port" "$academic_port" "$redis_port" "$identity_port" "$academic_http_port" "$billing_port" "$chat_port" "$gateway_port"; do
+    case "$port" in ''|*[!0-9]*) fail 'invalid port';; esac
+    [ "$port" -gt 0 ] && [ "$port" -le 65535 ] || fail 'invalid port'
+done
+state=/tmp/kel244-runtime
+mkdir -p "$state"
+# PID files alone are not authority: verify the kernel executable before signalling.
+down() {
+    for component in api-gateway chat academic billing identity; do
+        pidfile=$state/$component.pid
+        [ -f "$pidfile" ] || continue
+        pid=$(cat "$pidfile")
+        case "$pid" in ''|*[!0-9]*) fail 'invalid owned PID';; esac
+        if [ "$(readlink "/proc/$pid/exe" 2>/dev/null || true)" = "/tmp/bin/$component-server" ]; then
+            kill -TERM "$pid"
+            n=0
+            while [ "$(readlink "/proc/$pid/exe" 2>/dev/null || true)" = "/tmp/bin/$component-server" ]; do
+                n=$((n+1)); [ "$n" -lt 50 ] || fail 'owned server failed to stop'
+                sleep 0.05
+            done
+        fi
+        rm -f "$pidfile"
+    done
+}
+[ "$operation" != down ] || { down; exit 0; }
+# Reject unreachable targets before starting any runtime or destructive reset.
+for port in "$pg_port" "$academic_port"; do
+    PGCONNECT_TIMEOUT=1 psql -h 127.0.0.1 -p "$port" -U fixture -d postgres -X -At -v ON_ERROR_STOP=1 -c 'SELECT 1' >/dev/null || fail 'fixture DB unavailable'
+done
+/tmp/redis-cli -h 127.0.0.1 -p "$redis_port" ping | tr -d '\r' | grep -qx PONG || fail 'fixture Redis unavailable'
+down
+seen=' '
+for port in "$identity_port" "$academic_http_port" "$billing_port" "$chat_port" "$gateway_port" 50051; do
+    case "$seen" in *" $port "*) fail 'duplicate runtime port';; esac
+    seen="$seen$port "
+    if nc -z -w 1 127.0.0.1 "$port" 2>/dev/null; then
+        fail 'runtime port already occupied'
+    fi
+done
+# Every child receives an allowlisted fixture environment, never a developer .env.
+child() {
+    exec env -i PATH=/usr/local/bin:/usr/bin:/bin HOME=/nonexistent \
+        DB_HOST=127.0.0.1 DB_PORT="$db_port" DB_USER=fixture DB_PASSWORD=fixture DB_NAME="fixture_$component" DB_SSLMODE=disable \
+        DATABASE_URL="postgres://fixture@127.0.0.1:$db_port/fixture_$component?sslmode=disable" \
+        REDIS_HOST=127.0.0.1 REDIS_PORT="$redis_port" REDIS_DB=0 \
+        JWT_SECRET=local-fixture-not-a-provider-key-000000000000 \
+        PLATFORM_FACTOR_KEY=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef \
+        INTERNAL_SERVICE_CREDENTIAL=local-fixture-internal-000000000000000000 \
+        IDENTITY_GRPC_HOST=127.0.0.1:50051 IDENTITY_SERVICE_URL="http://127.0.0.1:$identity_port" \
+        ACADEMIC_SERVICE_URL="http://127.0.0.1:$academic_http_port" BILLING_SERVICE_URL="http://127.0.0.1:$billing_port" \
+        CHAT_SERVICE_URL="http://127.0.0.1:$chat_port" APP_URL=http://127.0.0.1:3000 \
+        DUITKU_API_BASE_URL=http://127.0.0.1:19090 DUITKU_API_KEY=fixture-only DUITKU_MERCHANT_CODE=fixture \
+        DUITKU_CALLBACK_URL="http://127.0.0.1:$gateway_port/api/v1/billing/webhooks/duitku" DUITKU_RETURN_URL=http://127.0.0.1:3000 \
+        SUBSCRIPTION_WORKER_ENABLED=false PAYMENT_RECONCILIATION_WORKER_ENABLED=false TRANSACTION_EXPIRY_WORKER_ENABLED=false \
+        GOOGLE_MAPS_GEOCODING_ENABLED=false PORT="$http_port" "$@"
+}
+if [ "$operation" = reset ]; then
+    for component in identity academic billing chat; do
+        db_port=$pg_port; [ "$component" != academic ] || db_port=$academic_port
+        # Names are literal allowlisted identifiers; never consume user SQL/paths.
+        PGCONNECT_TIMEOUT=1 psql -h 127.0.0.1 -p "$db_port" -U fixture -d postgres -X -v ON_ERROR_STOP=1 \
+            -c "DROP DATABASE fixture_$component WITH (FORCE)" -c "CREATE DATABASE fixture_$component" >/dev/null
+    done
+    # Redis is a dedicated ephemeral fixture instance, not a shared host cache.
+    /tmp/redis-cli -h 127.0.0.1 -p "$redis_port" FLUSHDB >/dev/null
+fi
+for component in identity billing academic chat; do
+    db_port=$pg_port; [ "$component" != academic ] || db_port=$academic_port
+    http_port=1
+    (
+        cd "/tmp/oracle/$component"
+        if [ "$component" = chat ]; then
+            child "/tmp/bin/$component-migrate" up
+        else
+            child "/tmp/bin/$component-migrate" -direction up -path "/tmp/oracle/$component/migrations"
+        fi
+    ) >"$state/$component-migrate.log" 2>&1 || { cat "$state/$component-migrate.log" >&2; fail 'migration failed'; }
+done
+trap 'down' EXIT
+trap 'exit 1' HUP INT TERM
+for component in identity billing academic chat api-gateway; do
+    db_port=$pg_port; probe=ready
+    case "$component" in
+        identity) http_port=$identity_port;;
+        billing) http_port=$billing_port;;
+        academic) http_port=$academic_http_port; db_port=$academic_port;;
+        chat) http_port=$chat_port; probe=health;;
+        api-gateway) http_port=$gateway_port;;
+    esac
+    # Empty working directory prevents implicit dotenv reads by Go config loaders.
+    (cd "$state"; child "/tmp/bin/$component-server") >"$state/$component.log" 2>&1 &
+    pid=$!
+    # child() execs env; the subshell must exec it rather than retain a wrapper PID.
+    printf '%s\n' "$pid" >"$state/$component.pid"
+    n=0
+    until wget -q -O /dev/null -T 1 "http://127.0.0.1:$http_port/$probe"; do
+        kill -0 "$pid" 2>/dev/null || { cat "$state/$component.log" >&2; fail 'server exited'; }
+        n=$((n+1)); [ "$n" -lt 60 ] || { cat "$state/$component.log" >&2; fail 'readiness timeout'; }
+        sleep 0.05
+    done
+done
+trap - EXIT HUP INT TERM
+printf '%s\n' '{"state":"ready","mode":"all-go"}'
