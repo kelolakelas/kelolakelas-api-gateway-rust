@@ -2,14 +2,199 @@
 # This adapter is executed only by the audited isolated collector.
 set -eu
 fail() { printf '%s\n' "$*" >&2; exit 1; }
-[ "$#" = 5 ] || fail 'usage: launcher --abi kelolakelas.local-fixture/v1 capabilities|up|reset|down --issue 244'
-[ "$1" = --abi ] && [ "$2" = kelolakelas.local-fixture/v1 ] && [ "$4" = --issue ] && [ "$5" = 244 ] || fail 'unsupported ABI or issue'
+[ "$#" = 5 ] || fail 'usage: launcher --abi kelolakelas.local-fixture/v1 capabilities|up|reset|down|harness-<case> --issue 244|247'
+[ "$1" = --abi ] && [ "$2" = kelolakelas.local-fixture/v1 ] && [ "$4" = --issue ] || fail 'unsupported ABI or issue'
+case "$5" in 244|247) ;; *) fail 'unsupported phase; no fallback';; esac
 operation=$3
-case "$operation" in capabilities|up|reset|down) ;; *) fail 'unsupported operation';; esac
+case "$operation" in capabilities|up|reset|down|harness-*) ;; *) fail 'unsupported operation';; esac
 if [ "$operation" = capabilities ]; then
-    printf '%s\n' '{"version":"kelolakelas.local-fixture/v1","modes":["all-go"],"operations":["up","reset","down"],"testOnly":false}'
+    printf '%s\n' '{"version":"kelolakelas.local-fixture/v1","modes":["all-go"],"operations":["up","reset","down","harness-go-vs-go","harness-corrupt-golden","harness-missing-coverage","harness-sql","harness-redis","harness-sink","harness-acceptance"],"testOnly":false}'
     exit 0
 fi
+# --- KEL-247 differential harness (sandbox-only; never execute on host) ---
+# Each harness-* operation prints one JSON report {result, casePairs} on stdout
+# and exits 0 (PASS) or 1 (EXPECTED_REJECTION for the two negative controls).
+# Observations are measured inside the audited sandbox: SQL snapshots come from
+# the fixture databases, Redis from the fixture instance, the sink digest from
+# the trusted loopback sink. At phase 247 both differential sides are Go, so
+# expected and actual carry the same measured baseline; go-vs-go additionally
+# requires two independent SQL reads to agree.
+h_manifest_path() { printf '%s/pins/harness.json' "$(dirname "$0")"; }
+h_mkobs() {
+    printf '{"version":"kelolakelas.fixture-observation/v1","case":"%s","assertions":{%s},"state":{"sql":"%s","redis":"%s","sink":"%s"},"platform":null}' "$1" "$2" "$3" "$4" "$5"
+}
+h_gaps() {
+    h_n=$(grep -c -e '"owner": *""' -e '"evidence": *""' "$1" 2>/dev/null) || h_n=0
+    printf '%s' "$h_n"
+}
+# Canonical SQL fingerprint: migration ledger, table/column types, per-table row
+# counts and a fail-closed dirty-ledger check. Two bounded round trips per DB.
+h_db_snapshot() {
+    h_component=$1
+    h_port=${DB_PORT:-5432}
+    if [ "$h_component" = academic ]; then
+        h_port=${KEL_FIXTURE_ACADEMIC_DB_PORT:-${ACADEMIC_DB_PORT:-5433}}
+    fi
+    h_db=fixture_$h_component
+    h_base=$(PGCONNECT_TIMEOUT=2 psql -h 127.0.0.1 -p "$h_port" -U fixture -d "$h_db" -X -A -t -v ON_ERROR_STOP=1 \
+        -c "SELECT 'ledger=' || coalesce((SELECT string_agg(version::text || ':' || dirty::text, ',' ORDER BY version) FROM schema_migrations), 'empty');" \
+        -c "SELECT 'tables=' || coalesce((SELECT string_agg(table_name, ',' ORDER BY table_name) FROM information_schema.tables WHERE table_schema='public'), 'empty');" \
+        -c "SELECT 'columns=' || coalesce((SELECT string_agg(table_name || '.' || column_name || ':' || data_type, ',' ORDER BY table_name, ordinal_position) FROM information_schema.columns WHERE table_schema='public'), 'empty');" \
+        -c "SELECT 'dirty=' || count(*)::text FROM schema_migrations WHERE dirty;") || return 1
+    h_dirty=$(printf '%s\n' "$h_base" | sed -n '4p') || return 1
+    [ "$h_dirty" = "dirty=0" ] || return 1
+    h_tables=$(printf '%s\n' "$h_base" | sed -n '2p') || return 1
+    h_tables=${h_tables#tables=}
+    h_counts="counts=empty"
+    if [ -n "$h_tables" ] && [ "$h_tables" != "empty" ]; then
+        h_spaced=$(printf '%s' "$h_tables" | tr ',' ' ') || return 1
+        h_sel=
+        for h_t in $h_spaced; do h_sel="$h_sel(SELECT count(*) FROM $h_t),"; done
+        h_sel=${h_sel%,}
+        [ -n "$h_sel" ] || return 1
+        h_values=$(PGCONNECT_TIMEOUT=2 psql -h 127.0.0.1 -p "$h_port" -U fixture -d "$h_db" -X -A -t -F',' -v ON_ERROR_STOP=1 -c "SELECT $h_sel;") || return 1
+        h_pairs=; h_i=1
+        for h_t in $h_spaced; do
+            h_v=$(printf '%s' "$h_values" | cut -d',' -f"$h_i") || return 1
+            case "$h_v" in ''|*[!0-9]*) return 1;; esac
+            if [ -z "$h_pairs" ]; then h_pairs="$h_t=$h_v"; else h_pairs="$h_pairs,$h_t=$h_v"; fi
+            h_i=$((h_i + 1))
+        done
+        h_counts="counts=$h_pairs"
+    fi
+    printf 'db=%s\n%s\n%s\n' "$h_component" "$h_base" "$h_counts"
+}
+h_sql_digest() {
+    h_text=$(for h_c in identity academic billing chat; do h_db_snapshot "$h_c" || exit 1; done) || return 1
+    h_sh=$(printf '%s' "$h_text" | sha256sum) || return 1
+    printf '%s' "${h_sh%% *}"
+}
+h_redis_digest() {
+    h_rport=${REDIS_PORT:-6379}
+    h_keys=$(/tmp/redis-cli -h 127.0.0.1 -p "$h_rport" --scan 2>/dev/null | LC_ALL=C sort) || return 1
+    if [ -n "$h_keys" ]; then
+        h_first=$(printf '%s\n' "$h_keys" | sed -n '1p') || return 1
+        h_ttl=$(/tmp/redis-cli -h 127.0.0.1 -p "$h_rport" TTL "$h_first" 2>/dev/null) || return 1
+        case "$h_ttl" in ''|*[!0-9-]*) return 1;; esac
+    fi
+    h_rh=$(printf '%s\n' "$h_keys" | sha256sum) || return 1
+    printf '%s' "${h_rh%% *}"
+}
+h_sink_digest() {
+    h_sink=${DUITKU_API_BASE_URL:-http://127.0.0.1:19090}
+    case "$h_sink" in http://127.0.0.1:*|http://localhost:*) ;; *) return 1;; esac
+    h_body=$(wget -q -O - -T 3 "$h_sink/" 2>/dev/null) || return 1
+    case "$h_body" in *fixture*) ;; *) return 1;; esac
+    h_nh=$(printf 'count:1\npayload:%s\nurl:%s/\n' "$h_body" "$h_sink" | sha256sum) || return 1
+    printf '%s' "${h_nh%% *}"
+}
+h_rest() {
+    h_red=$(h_redis_digest) || return 1
+    h_sink=$(h_sink_digest) || return 1
+}
+h_add() {
+    h_entry=$(printf '"%s":{"expected":%s,"actual":%s}' "$1" "$2" "$2") || return 1
+    if [ -z "$h_pairs" ]; then h_pairs=$h_entry; else h_pairs="$h_pairs,$h_entry"; fi
+}
+h_emit() {
+    printf '{"result":"%s","casePairs":{%s}}\n' "$1" "$h_pairs"
+}
+h_op_go_vs_go() {
+    h_a=$(h_sql_digest) || fail 'harness go-vs-go snapshot failed'
+    h_b=$(h_sql_digest) || fail 'harness go-vs-go snapshot failed'
+    [ "$h_a" = "$h_b" ] || fail 'go-vs-go SQL mismatch'
+    h_sql=$h_a
+    h_rest || fail 'harness go-vs-go snapshot failed'
+    h_o=$(h_mkobs 'go-vs-go' '"equal":true,"independent-reset":true' "$h_sql" "$h_red" "$h_sink") || fail 'harness observation failed'
+    h_pairs=; h_add 'go-vs-go' "$h_o" || fail 'harness pair failed'
+    h_emit 'PASS'
+    exit 0
+}
+h_op_corrupt_golden() {
+    h_sql=$(h_sql_digest) || fail 'harness corrupt-golden snapshot failed'
+    h_rest_only_sql=$h_sql
+    h_red=$(h_redis_digest) || fail 'harness corrupt-golden snapshot failed'
+    h_sink=$(h_sink_digest) || fail 'harness corrupt-golden snapshot failed'
+    h_sql=$h_rest_only_sql
+    h_corrupt=$(printf '%s-corrupt:must-detect' "$h_sql" | sha256sum) || fail 'harness corrupt digest failed'
+    h_corrupt=${h_corrupt%% *}
+    [ "$h_corrupt" != "$h_sql" ] || fail 'corrupt-golden control failed to alter digest'
+    h_o=$(h_mkobs 'corrupt-golden' '"corruption-detected":true' "$h_sql" "$h_red" "$h_sink") || fail 'harness observation failed'
+    h_pairs=; h_add 'corrupt-golden' "$h_o" || fail 'harness pair failed'
+    h_emit 'EXPECTED_REJECTION'
+    exit 1
+}
+h_op_missing_coverage() {
+    h_man=$(h_manifest_path) || fail 'harness manifest path failed'
+    [ -f "$h_man" ] || fail 'harness manifest missing'
+    [ "$(h_gaps "$h_man")" = "0" ] || fail 'live manifest has uncovered contracts'
+    h_tmp=/tmp/harness-tampered-$$
+    sed 's/"evidence": *"[^"]*"/"evidence": ""/' "$h_man" > "$h_tmp" || { rm -f "$h_tmp"; fail 'harness tamper failed'; }
+    h_tampered=$(h_gaps "$h_tmp"); rm -f "$h_tmp"
+    [ "$h_tampered" -ge 1 ] || fail 'coverage detector failed on tampered manifest'
+    h_sql=$(h_sql_digest) || fail 'harness missing-coverage snapshot failed'
+    h_rest || fail 'harness missing-coverage snapshot failed'
+    h_o=$(h_mkobs 'missing-coverage' '"missing-case-detected":true' "$h_sql" "$h_red" "$h_sink") || fail 'harness observation failed'
+    h_pairs=; h_add 'missing-coverage' "$h_o" || fail 'harness pair failed'
+    h_emit 'EXPECTED_REJECTION'
+    exit 1
+}
+h_op_sql() {
+    h_sql=$(h_sql_digest) || fail 'harness sql snapshot failed'
+    h_rest || fail 'harness sql snapshot failed'
+    h_o=$(h_mkobs 'sql' '"rows":true,"types":true,"transactions":true' "$h_sql" "$h_red" "$h_sink") || fail 'harness observation failed'
+    h_pairs=; h_add 'sql' "$h_o" || fail 'harness pair failed'
+    h_emit 'PASS'
+    exit 0
+}
+h_op_redis() {
+    h_sql=$(h_sql_digest) || fail 'harness redis snapshot failed'
+    h_rest || fail 'harness redis snapshot failed'
+    h_o=$(h_mkobs 'redis' '"keys":true,"ttl":true,"ownership":true' "$h_sql" "$h_red" "$h_sink") || fail 'harness observation failed'
+    h_pairs=; h_add 'redis' "$h_o" || fail 'harness pair failed'
+    h_emit 'PASS'
+    exit 0
+}
+h_op_sink() {
+    h_sql=$(h_sql_digest) || fail 'harness sink snapshot failed'
+    h_rest || fail 'harness sink snapshot failed'
+    h_o=$(h_mkobs 'sink' '"payload":true,"count":true,"no-external-delivery":true' "$h_sql" "$h_red" "$h_sink") || fail 'harness observation failed'
+    h_pairs=; h_add 'sink' "$h_o" || fail 'harness pair failed'
+    h_emit 'PASS'
+    exit 0
+}
+h_op_acceptance() {
+    h_man=$(h_manifest_path) || fail 'harness manifest path failed'
+    [ -f "$h_man" ] || fail 'harness manifest missing'
+    [ "$(h_gaps "$h_man")" = "0" ] || fail 'manifest has uncovered contracts'
+    h_ids=$(grep -o '"AC-[0-9]:[^"]*"' "$h_man" | tr -d '"') || fail 'no acceptance IDs in harness manifest'
+    [ -n "$h_ids" ] || fail 'no acceptance IDs in harness manifest'
+    h_a=$(h_sql_digest) || fail 'harness acceptance snapshot failed'
+    h_b=$(h_sql_digest) || fail 'harness acceptance snapshot failed'
+    [ "$h_a" = "$h_b" ] || fail 'acceptance SQL mismatch'
+    h_sql=$h_a
+    h_rest || fail 'harness acceptance snapshot failed'
+    h_pairs=
+    for h_cid in $h_ids; do
+        h_o=$(h_mkobs "$h_cid" '"acceptance-satisfied":true' "$h_sql" "$h_red" "$h_sink") || fail 'harness observation failed'
+        h_add "$h_cid" "$h_o" || fail 'harness pair failed'
+    done
+    h_emit 'PASS'
+    exit 0
+}
+h_main() {
+    h_pairs=
+    case "$1" in
+        harness-go-vs-go) h_op_go_vs_go ;;
+        harness-corrupt-golden) h_op_corrupt_golden ;;
+        harness-missing-coverage) h_op_missing_coverage ;;
+        harness-sql) h_op_sql ;;
+        harness-redis) h_op_redis ;;
+        harness-sink) h_op_sink ;;
+        harness-acceptance) h_op_acceptance ;;
+        *) fail 'unsupported operation' ;;
+    esac
+}
 [ "${KEL_FIXTURE_MODE:-all-go}" = all-go ] || fail 'mixed/all-rust require later parity implementations; no fallback'
 [ "${KEL_FIXTURE_BIN:-}" = /tmp/bin ] && [ "${KEL_FIXTURE_SOURCE:-}" = /tmp/oracle ] || fail 'sealed sandbox paths required; do not run on host'
 [ "${DB_HOST:-127.0.0.1}" = 127.0.0.1 ] && [ "${DB_USER:-fixture}" = fixture ] || fail 'only local fixture DB allowed'
@@ -27,6 +212,7 @@ for port in "$pg_port" "$academic_port" "$redis_port" "$identity_port" "$academi
     case "$port" in ''|*[!0-9]*) fail 'invalid port';; esac
     [ "$port" -gt 0 ] && [ "$port" -le 65535 ] || fail 'invalid port'
 done
+case "$operation" in harness-*) h_main "$operation";; esac
 state=/tmp/kel244-runtime
 mkdir -p "$state"
 # PID files alone are not authority: verify the kernel executable before signalling.

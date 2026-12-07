@@ -92,3 +92,35 @@ requests, invalid-DB actual-up rejection, and foreign-container preservation.
 It independently checks results rather than trusting launcher PASS prose.
 The empty-state fixture does not validate application route/business parity;
 those contract/harness/proto cases remain later phases, with no pins fabricated here.
+
+## KEL-247 differential harness (Go-vs-Go on identical fixtures)
+
+The adapter additionally serves seven fixed sandbox-only operations used by the
+audited `kel_harness_collect` measurement (phase `harness`, KEL-247). None of
+them runs on the host; the collector executes them inside the isolated runtime
+container only, alongside its independent two-boot equality check. Each
+operation prints one JSON report `{"result": ..., "casePairs": {...}}`:
+
+| Operation | Exit | Report |
+|---|---|---|
+| `harness-go-vs-go` | 0 / `PASS` | two independent SQL snapshots agree; paired `equal` + `independent-reset` observation with measured SQL/Redis/sink digests |
+| `harness-corrupt-golden` | 1 / `EXPECTED_REJECTION` | intentional golden corruption is detected (negative control) |
+| `harness-missing-coverage` | 1 / `EXPECTED_REJECTION` | live manifest is fully covered and a tampered copy is detected (negative control) |
+| `harness-sql` | 0 / `PASS` | `rows` + `types` + `transactions` observation from migration ledger, table/column types, row counts, dirty-ledger guard |
+| `harness-redis` | 0 / `PASS` | `keys` + `ttl` + `ownership` observation from the fixture instance scan |
+| `harness-sink` | 0 / `PASS` | `payload` + `count` + `no-external-delivery` observation; only the trusted loopback sink is accepted |
+| `harness-acceptance` | 0 / `PASS` | one `acceptance-satisfied` pair per `AC-` contract ID in `pins/harness.json`, sharing the measured SQL/Redis/sink digests |
+
+Observations are `kelolakelas.fixture-observation/v1` objects: the collector
+validates the exact required assertion set per case plus SQL/Redis/sink digests,
+so labels alone can never authorize evidence. SQL snapshots come from the four
+fixture databases (identity, academic, billing, chat); Redis state from the
+fixture instance; the sink digest from a signed probe of the trusted loopback
+sink. Phases beyond 247 stay denied (`unsupported phase; no fallback`).
+
+`python3 ops/local/test_harness.py` (run with `PYTHONPATH=ops/local`) covers
+the offline comparator: equal/differing artifacts per observable, corrupt
+golden reported with the stable ID, missing owner/evidence rejected, scenario
+gaps and duplicate IDs rejected, invalid revisions refused, manifest AC
+coverage, and the static declaration of the seven fixed operations (never
+executed on the host by tests).

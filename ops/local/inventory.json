@@ -1,0 +1,3002 @@
+{
+  "configuration": {
+    "keys": [
+      "ACADEMIC_SERVICE_URL",
+      "APP_URL",
+      "BILLING_SERVICE_URL",
+      "CHAT_SERVICE_URL",
+      "IDENTITY_SERVICE_URL",
+      "JWT_SECRET",
+      "PORT",
+      "PROXY_MAX_BODY_BYTES",
+      "PROXY_UPSTREAM_TIMEOUT_SECONDS",
+      "RATE_LIMIT_LOGIN_REQUESTS",
+      "RATE_LIMIT_PROTECTED_REQUESTS",
+      "RATE_LIMIT_PUBLIC_REQUESTS",
+      "RATE_LIMIT_REGISTER_REQUESTS",
+      "RATE_LIMIT_REQUESTS",
+      "RATE_LIMIT_WEBHOOK_REQUESTS",
+      "RATE_LIMIT_WEBHOOK_WINDOW_SECONDS",
+      "RATE_LIMIT_WINDOW_SECONDS",
+      "REDIS_DB",
+      "REDIS_HOST",
+      "REDIS_PASSWORD",
+      "REDIS_PORT",
+      "REDIS_TLS",
+      "REDIS_USERNAME",
+      "SERVER_IDLE_TIMEOUT_SECONDS",
+      "SERVER_READ_HEADER_TIMEOUT_SECONDS",
+      "SERVER_READ_TIMEOUT_SECONDS",
+      "SERVER_SHUTDOWN_TIMEOUT_SECONDS",
+      "SERVER_WRITE_TIMEOUT_SECONDS",
+      "TRUSTED_CLIENT_IP_HEADER",
+      "TRUSTED_PROXY_CIDRS"
+    ],
+    "source": "internal/config/config.go"
+  },
+  "contracts": [
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:80",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "public",
+      "id": "gateway.http.get.0587c50e302cd55b",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "api-gateway-rust",
+      "path": "/health",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:86",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "public",
+      "id": "gateway.http.get.9b3d87a2245c1067",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "api-gateway-rust",
+      "path": "/ready",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:89",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "public",
+      "id": "gateway.http.get.b1eeee2c92de2c74",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "api-gateway-rust",
+      "path": "/swagger",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:92",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "public",
+      "id": "gateway.http.get.4005d642dddb0351",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "api-gateway-rust",
+      "path": "/swagger/*any",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:93",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "public",
+      "id": "gateway.http.get.009b20c407d1acd6",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "api-gateway-rust",
+      "path": "/identity/swagger/*any",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:94",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "public",
+      "id": "gateway.http.get.2acf0fbfc73b5769",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "api-gateway-rust",
+      "path": "/academic/swagger/*any",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:95",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "public",
+      "id": "gateway.http.get.e8f81419cb7fd7da",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "api-gateway-rust",
+      "path": "/billing/swagger/*any",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:100",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "public",
+      "id": "gateway.http.post.e85da6a20e39d63d",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "POST",
+      "owner": "identity-rust",
+      "path": "/api/v1/auth/register",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:101",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "public",
+      "id": "gateway.http.post.f891fc0f43dab041",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "POST",
+      "owner": "identity-rust",
+      "path": "/api/v1/auth/login",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:102",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "public",
+      "id": "gateway.http.post.c3a7101965ddb1ca",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "POST",
+      "owner": "identity-rust",
+      "path": "/api/v1/auth/password-reset/request",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:103",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "public",
+      "id": "gateway.http.post.cb285c1b12d1a37c",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "POST",
+      "owner": "identity-rust",
+      "path": "/api/v1/auth/password-reset/confirm",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:104",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "public",
+      "id": "gateway.http.post.b83b26403c67a529",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "POST",
+      "owner": "identity-rust",
+      "path": "/api/v1/platform/auth/login",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:105",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "public",
+      "id": "gateway.http.post.81e9c8987722bdd4",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "POST",
+      "owner": "identity-rust",
+      "path": "/api/v1/platform/auth/challenge",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:106",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "public",
+      "id": "gateway.http.post.26f2fef629461db4",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "POST",
+      "owner": "identity-rust",
+      "path": "/api/v1/platform/auth/verify",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:107",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "public",
+      "id": "gateway.http.post.88d3b243b9569cd6",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "POST",
+      "owner": "identity-rust",
+      "path": "/api/v1/tenants/register",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:108",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "public",
+      "id": "gateway.http.get.46a391587192ed99",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "identity-rust",
+      "path": "/api/v1/tenants/:id/public",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:109",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "public",
+      "id": "gateway.http.get.c7d3e28ea8fe6f21",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "identity-rust",
+      "path": "/api/v1/invitations/verify",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:110",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "public",
+      "id": "gateway.http.post.decc809d8b50cf8b",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "POST",
+      "owner": "identity-rust",
+      "path": "/api/v1/invitations/register",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:112",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "public",
+      "id": "gateway.http.get.4360afe50f049b40",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "academic-rust",
+      "path": "/api/v1/catalog/classes",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:113",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "public",
+      "id": "gateway.http.get.f7185e7ac3ffc826",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "academic-rust",
+      "path": "/api/v1/catalog/classes/:id",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:114",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "public",
+      "id": "gateway.http.get.a31c3673f1218c7d",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "academic-rust",
+      "path": "/api/v1/catalog/classes/:id/reviews",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:117",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "public",
+      "id": "gateway.http.post.805e6aa52d9c644f",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "POST",
+      "owner": "billing-rust",
+      "path": "/api/v1/billing/webhooks/duitku",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:123",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "public",
+      "id": "gateway.http.get.bd8aa576a35f14f7",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "chat-rust",
+      "path": "/api/v1/chat/ws",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:129",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session",
+      "id": "gateway.http.post.183971c6f85a75b5",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "POST",
+      "owner": "identity-rust",
+      "path": "/api/v1/invitations/accept",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:130",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session",
+      "id": "gateway.http.get.88800506c2a6cd23",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "identity-rust",
+      "path": "/api/v1/auth/memberships",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:131",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session",
+      "id": "gateway.http.post.69fd8e80ec8dcead",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "POST",
+      "owner": "identity-rust",
+      "path": "/api/v1/auth/tenant",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:132",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+platform",
+      "id": "gateway.http.get.16e83e9197908807",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "identity-rust",
+      "path": "/api/v1/platform/me",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:133",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+platform",
+      "id": "gateway.http.get.04431c99eeda51c5",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "identity-rust",
+      "path": "/api/v1/platform/configurations",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:134",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+platform",
+      "id": "gateway.http.get.7e83657addf46a08",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "identity-rust",
+      "path": "/api/v1/platform/configurations/:application/:key/history",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:135",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+platform",
+      "id": "gateway.http.post.f0f872d7865f5899",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "POST",
+      "owner": "identity-rust",
+      "path": "/api/v1/platform/configurations/:application/:key/versions",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:136",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+platform",
+      "id": "gateway.http.post.9563e3fcc2f9b433",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "POST",
+      "owner": "identity-rust",
+      "path": "/api/v1/platform/configurations/reports",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:137",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+platform",
+      "id": "gateway.http.get.48e11d37928c1ca0",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "identity-rust",
+      "path": "/api/v1/platform/registration-policy",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:138",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+platform",
+      "id": "gateway.http.post.61941c28e198714c",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "POST",
+      "owner": "identity-rust",
+      "path": "/api/v1/platform/registration-policy/close",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:139",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+platform",
+      "id": "gateway.http.post.ef7f09125c3a81ba",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "POST",
+      "owner": "identity-rust",
+      "path": "/api/v1/platform/registration-policy/open",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:140",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+platform",
+      "id": "gateway.http.get.6051e64911eaf3e5",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "identity-rust",
+      "path": "/api/v1/platform/catalog-policy",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:141",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+platform",
+      "id": "gateway.http.post.daefa743383c78cb",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "POST",
+      "owner": "identity-rust",
+      "path": "/api/v1/platform/catalog-policy/close",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:142",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+platform",
+      "id": "gateway.http.post.65fbf6d6cda61ead",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "POST",
+      "owner": "identity-rust",
+      "path": "/api/v1/platform/catalog-policy/open",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:144",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+platform",
+      "id": "gateway.http.get.7d3cdc5d7a7ab35f",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "identity-rust",
+      "path": "/api/v1/platform/fee-policy",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:145",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+platform",
+      "id": "gateway.http.post.7d3cdc5d7a7ab35f",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "POST",
+      "owner": "identity-rust",
+      "path": "/api/v1/platform/fee-policy",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:146",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+platform",
+      "id": "gateway.http.get.5b0343a7b4f0d9a6",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "identity-rust",
+      "path": "/api/v1/platform/creator-requests",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:147",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+platform",
+      "id": "gateway.http.post.c331b735848456a2",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "POST",
+      "owner": "identity-rust",
+      "path": "/api/v1/platform/creator-requests/:id/approve",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:148",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+platform",
+      "id": "gateway.http.post.5c6c9b0ab73cea3c",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "POST",
+      "owner": "identity-rust",
+      "path": "/api/v1/platform/creator-requests/:id/reject",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:151",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+platform",
+      "id": "gateway.http.get.cba35342d1430d48",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "billing-rust",
+      "path": "/api/v1/platform/withdrawals",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:152",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+platform",
+      "id": "gateway.http.post.3e4a85f1013a493a",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "POST",
+      "owner": "billing-rust",
+      "path": "/api/v1/platform/withdrawals/:id/paid",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:153",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+platform",
+      "id": "gateway.http.post.932031eb35eb09a0",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "POST",
+      "owner": "billing-rust",
+      "path": "/api/v1/platform/withdrawals/:id/reject",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:156",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.post.47550d412e4d290c",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "POST",
+      "owner": "identity-rust",
+      "path": "/api/v1/invitations",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:157",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.get.47550d412e4d290c",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "identity-rust",
+      "path": "/api/v1/invitations",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:158",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.delete.636cb0d4e1b0b72c",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "DELETE",
+      "owner": "identity-rust",
+      "path": "/api/v1/invitations/:id",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:159",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.post.a2ae73be064f82b6",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "POST",
+      "owner": "identity-rust",
+      "path": "/api/v1/creator-requests",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:160",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.get.a2ae73be064f82b6",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "identity-rust",
+      "path": "/api/v1/creator-requests",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:161",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.get.5b4146f099a88db7",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "identity-rust",
+      "path": "/api/v1/members",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:164",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.get.5a0aa259f694703b",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "identity-rust",
+      "path": "/api/v1/members/me/membership",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:165",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.get.af1202a55aac69b5",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "identity-rust",
+      "path": "/api/v1/tutors",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:166",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.get.a7497bcb5b5c366d",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "identity-rust",
+      "path": "/api/v1/members/:id",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:167",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.put.7b4ab94d111ff6d5",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "PUT",
+      "owner": "identity-rust",
+      "path": "/api/v1/members/:id/role",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:168",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.delete.a7497bcb5b5c366d",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "DELETE",
+      "owner": "identity-rust",
+      "path": "/api/v1/members/:id",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:169",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.get.a95eadef807a21e7",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "identity-rust",
+      "path": "/api/v1/tenant/settings",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:170",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.patch.a95eadef807a21e7",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "PATCH",
+      "owner": "identity-rust",
+      "path": "/api/v1/tenant/settings",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:171",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.get.665a3c65f80d8abb",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "identity-rust",
+      "path": "/api/v1/tenants/settings",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:172",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.patch.665a3c65f80d8abb",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "PATCH",
+      "owner": "identity-rust",
+      "path": "/api/v1/tenants/settings",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:173",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.get.bc0b84601126ce93",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "identity-rust",
+      "path": "/api/v1/tenant/settings/location",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:174",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.put.bc0b84601126ce93",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "PUT",
+      "owner": "identity-rust",
+      "path": "/api/v1/tenant/settings/location",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:175",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.get.05aa95d92a2f9323",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "identity-rust",
+      "path": "/api/v1/permissions",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:176",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.get.60e42da2561ed08e",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "identity-rust",
+      "path": "/api/v1/roles",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:177",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.post.60e42da2561ed08e",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "POST",
+      "owner": "identity-rust",
+      "path": "/api/v1/roles",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:178",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.put.4c2734f01c2deba8",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "PUT",
+      "owner": "identity-rust",
+      "path": "/api/v1/roles/:id",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:179",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.delete.4c2734f01c2deba8",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "DELETE",
+      "owner": "identity-rust",
+      "path": "/api/v1/roles/:id",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:182",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.post.a083f1828aa34c0d",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "POST",
+      "owner": "academic-rust",
+      "path": "/api/v1/categories",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:183",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.get.a083f1828aa34c0d",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "academic-rust",
+      "path": "/api/v1/categories",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:184",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.patch.db8f583478be2fd7",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "PATCH",
+      "owner": "academic-rust",
+      "path": "/api/v1/categories/:id",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:185",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.delete.db8f583478be2fd7",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "DELETE",
+      "owner": "academic-rust",
+      "path": "/api/v1/categories/:id",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:186",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.get.2e18015c2b219e46",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "academic-rust",
+      "path": "/api/v1/classes",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:187",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.get.86868ca80ce6de5b",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "academic-rust",
+      "path": "/api/v1/classes/:id",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:188",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.get.dacb79e6e63dca69",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "academic-rust",
+      "path": "/api/v1/classes/:id/schedules",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:189",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.post.2e18015c2b219e46",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "POST",
+      "owner": "academic-rust",
+      "path": "/api/v1/classes",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:190",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.post.6703a1807189026e",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "POST",
+      "owner": "academic-rust",
+      "path": "/api/v1/classes/with-category",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:191",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.delete.86868ca80ce6de5b",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "DELETE",
+      "owner": "academic-rust",
+      "path": "/api/v1/classes/:id",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:192",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.patch.86868ca80ce6de5b",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "PATCH",
+      "owner": "academic-rust",
+      "path": "/api/v1/classes/:id",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:193",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.patch.4d197b2d64787aee",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "PATCH",
+      "owner": "academic-rust",
+      "path": "/api/v1/classes/:id/published",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:194",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.get.07c86707fed67ae0",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "academic-rust",
+      "path": "/api/v1/students",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:195",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.post.07c86707fed67ae0",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "POST",
+      "owner": "academic-rust",
+      "path": "/api/v1/students",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:196",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.get.b8747518c0e3b9bb",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "academic-rust",
+      "path": "/api/v1/students/:id",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:197",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.patch.b8747518c0e3b9bb",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "PATCH",
+      "owner": "academic-rust",
+      "path": "/api/v1/students/:id",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:198",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.delete.b8747518c0e3b9bb",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "DELETE",
+      "owner": "academic-rust",
+      "path": "/api/v1/students/:id",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:199",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.get.d72518e44d146cec",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "academic-rust",
+      "path": "/api/v1/attendance",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:200",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.post.d72518e44d146cec",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "POST",
+      "owner": "academic-rust",
+      "path": "/api/v1/attendance",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:201",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.get.7f76d514070dc8b7",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "academic-rust",
+      "path": "/api/v1/attendance/:id",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:202",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.patch.7f76d514070dc8b7",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "PATCH",
+      "owner": "academic-rust",
+      "path": "/api/v1/attendance/:id",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:203",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.get.af647ccc5d578262",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "academic-rust",
+      "path": "/api/v1/reports",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:204",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.post.af647ccc5d578262",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "POST",
+      "owner": "academic-rust",
+      "path": "/api/v1/reports",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:205",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.get.dbddeb49c6f4c6c0",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "academic-rust",
+      "path": "/api/v1/reports/:id",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:206",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.patch.dbddeb49c6f4c6c0",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "PATCH",
+      "owner": "academic-rust",
+      "path": "/api/v1/reports/:id",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:207",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.delete.dbddeb49c6f4c6c0",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "DELETE",
+      "owner": "academic-rust",
+      "path": "/api/v1/reports/:id",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:210",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.post.7b86493bb349af0d",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "POST",
+      "owner": "academic-rust",
+      "path": "/api/v1/schedules",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:211",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.get.7b86493bb349af0d",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "academic-rust",
+      "path": "/api/v1/schedules",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:212",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.delete.d2d4f2e064c87217",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "DELETE",
+      "owner": "academic-rust",
+      "path": "/api/v1/schedules/:id",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:213",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.put.6ba4d0a85262fb1e",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "PUT",
+      "owner": "academic-rust",
+      "path": "/api/v1/schedules/permanent",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:214",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.put.0998751ed90ef7a5",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "PUT",
+      "owner": "academic-rust",
+      "path": "/api/v1/schedules/:id/permanent",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:215",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.patch.d3ab34279005cede",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "PATCH",
+      "owner": "academic-rust",
+      "path": "/api/v1/schedules/tutor-permanent",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:216",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.patch.919c4c688a1336e6",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "PATCH",
+      "owner": "academic-rust",
+      "path": "/api/v1/schedules/:id/tutor-permanent",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:217",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.put.d3ab34279005cede",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "PUT",
+      "owner": "academic-rust",
+      "path": "/api/v1/schedules/tutor-permanent",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:218",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.put.919c4c688a1336e6",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "PUT",
+      "owner": "academic-rust",
+      "path": "/api/v1/schedules/:id/tutor-permanent",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:221",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.get.43e9300c31e4fb4e",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "academic-rust",
+      "path": "/api/v1/sessions",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:222",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.get.f8777e9498111d60",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "academic-rust",
+      "path": "/api/v1/sessions/:id",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:223",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.delete.f8777e9498111d60",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "DELETE",
+      "owner": "academic-rust",
+      "path": "/api/v1/sessions/:id",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:224",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.get.670e24f81fd91efe",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "academic-rust",
+      "path": "/api/v1/sessions/:id/attendees",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:225",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.post.996131e8f7954191",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "POST",
+      "owner": "academic-rust",
+      "path": "/api/v1/sessions/reschedule",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:226",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.post.65c3c3e487893f36",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "POST",
+      "owner": "academic-rust",
+      "path": "/api/v1/sessions/:id/reschedule",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:227",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.patch.ec8231e4860d87fd",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "PATCH",
+      "owner": "academic-rust",
+      "path": "/api/v1/sessions/substitute-tutor",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:228",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.patch.cde3c14e0ef9a80f",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "PATCH",
+      "owner": "academic-rust",
+      "path": "/api/v1/sessions/:id/substitute-tutor",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:231",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.get.39412cf524098496",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "academic-rust",
+      "path": "/api/v1/enrollments",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:232",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.get.af788615edbb778d",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "academic-rust",
+      "path": "/api/v1/enrollments/:id",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:233",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.patch.8cd9e6bb06ee77e6",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "PATCH",
+      "owner": "academic-rust",
+      "path": "/api/v1/enrollments/:id/schedule",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:234",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.post.09cf4ab36a766f64",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "POST",
+      "owner": "academic-rust",
+      "path": "/api/v1/enrollments/:id/cancel",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:235",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.put.9b31aae943adef84",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "PUT",
+      "owner": "academic-rust",
+      "path": "/api/v1/enrollments/:id/review",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:236",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.post.088d8df96f2f0f5c",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "POST",
+      "owner": "academic-rust",
+      "path": "/api/v1/tenants/:tenant_id/enrollments",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:237",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.post.92b332dd7c5f0d5d",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "POST",
+      "owner": "academic-rust",
+      "path": "/api/v1/catalog/classes/:class_id/enrollments",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:238",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.post.adf5277d27486691",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "POST",
+      "owner": "academic-rust",
+      "path": "/api/v1/catalog/classes/:class_id/voucher-preview",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:239",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.post.14ce61779579eebd",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "POST",
+      "owner": "academic-rust",
+      "path": "/api/v1/catalog/classes/:class_id/schedule-requests",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:240",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.get.a3ea365f101fd000",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "academic-rust",
+      "path": "/api/v1/schedule-requests",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:241",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.get.a7685ec6ded54553",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "academic-rust",
+      "path": "/api/v1/schedule-requests/:id",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:242",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.post.fc45b2b6726896a9",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "POST",
+      "owner": "academic-rust",
+      "path": "/api/v1/schedule-requests/:id/approve",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:243",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.post.38f7d916f4371ada",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "POST",
+      "owner": "academic-rust",
+      "path": "/api/v1/schedule-requests/:id/send-payment-link",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:244",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.post.b6acb4c6de023e96",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "POST",
+      "owner": "academic-rust",
+      "path": "/api/v1/schedule-requests/:id/reject",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:245",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.post.a7fa35296b2a9999",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "POST",
+      "owner": "academic-rust",
+      "path": "/api/v1/schedule-requests/:id/recommendation/accept",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:246",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.post.eed54a234652dda9",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "POST",
+      "owner": "academic-rust",
+      "path": "/api/v1/schedule-requests/:id/recommendation/decline",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:247",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.post.d0cf8c18c12336dd",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "POST",
+      "owner": "academic-rust",
+      "path": "/api/v1/schedule-requests/:id/cancel",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:250",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.get.e3bd50e0f8ea6226",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "billing-rust",
+      "path": "/api/v1/billing/transactions",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:251",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.get.6077b68881f02dc8",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "billing-rust",
+      "path": "/api/v1/billing/transactions/summary",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:254",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.get.388e6f6f369e285e",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "billing-rust",
+      "path": "/api/v1/billing/transactions/export",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:255",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.get.c9200c303079023d",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "billing-rust",
+      "path": "/api/v1/billing/transactions/:id",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:256",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.post.9ac7e6713c802f41",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "POST",
+      "owner": "billing-rust",
+      "path": "/api/v1/billing/transactions/:id/refund",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:260",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.get.9eac89bb8182a465",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "billing-rust",
+      "path": "/api/v1/billing/wallet",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:261",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.get.699e13e98f558bee",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "billing-rust",
+      "path": "/api/v1/billing/ledger",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:262",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.get.b1d3177c6c7a3f72",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "billing-rust",
+      "path": "/api/v1/billing/bank-accounts",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:263",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.post.b1d3177c6c7a3f72",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "POST",
+      "owner": "billing-rust",
+      "path": "/api/v1/billing/bank-accounts",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:264",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.patch.204ae5a700316627",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "PATCH",
+      "owner": "billing-rust",
+      "path": "/api/v1/billing/bank-accounts/:id",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:265",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.delete.204ae5a700316627",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "DELETE",
+      "owner": "billing-rust",
+      "path": "/api/v1/billing/bank-accounts/:id",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:266",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.post.02ed8bc62247390f",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "POST",
+      "owner": "billing-rust",
+      "path": "/api/v1/billing/bank-accounts/:id/set-primary",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:270",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.post.ecc57e51b9f9b908",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "POST",
+      "owner": "billing-rust",
+      "path": "/api/v1/billing/withdrawals",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:271",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.get.ecc57e51b9f9b908",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "billing-rust",
+      "path": "/api/v1/billing/withdrawals",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:272",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.get.81ef924df5b6d9e4",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "billing-rust",
+      "path": "/api/v1/billing/withdrawals/:id",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:273",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.delete.81ef924df5b6d9e4",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "DELETE",
+      "owner": "billing-rust",
+      "path": "/api/v1/billing/withdrawals/:id",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:279",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.get.4044ae7e09327235",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "billing-rust",
+      "path": "/api/v1/billing/vouchers",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:280",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.post.4044ae7e09327235",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "POST",
+      "owner": "billing-rust",
+      "path": "/api/v1/billing/vouchers",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:281",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.get.3cb448433df6cce5",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "billing-rust",
+      "path": "/api/v1/billing/vouchers/:id",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:282",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.patch.3cb448433df6cce5",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "PATCH",
+      "owner": "billing-rust",
+      "path": "/api/v1/billing/vouchers/:id",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:283",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.delete.3cb448433df6cce5",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "DELETE",
+      "owner": "billing-rust",
+      "path": "/api/v1/billing/vouchers/:id",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:292",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.get.bc60aff0edd71c38",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "chat-rust",
+      "path": "/api/v1/chat/conversations",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:293",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.post.bc60aff0edd71c38",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "POST",
+      "owner": "chat-rust",
+      "path": "/api/v1/chat/conversations",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:294",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.get.0cb42da8eb0ffe03",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "chat-rust",
+      "path": "/api/v1/chat/conversations/:id",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:295",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.get.cb3ac598036759d0",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "GET",
+      "owner": "chat-rust",
+      "path": "/api/v1/chat/conversations/:id/messages",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:296",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.post.cb3ac598036759d0",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "POST",
+      "owner": "chat-rust",
+      "path": "/api/v1/chat/conversations/:id/messages",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:297",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.post.94e2c3c299280e16",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "POST",
+      "owner": "chat-rust",
+      "path": "/api/v1/chat/conversations/:id/read",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    },
+    {
+      "caller": "http-client",
+      "errors": [
+        "401/403 guard",
+        "413 body limit",
+        "502 upstream",
+        "504 timeout"
+      ],
+      "evidence": "internal/delivery/http/router.go:298",
+      "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+      "guard": "jwt+session+tenant",
+      "id": "gateway.http.post.f75abcd655a6d414",
+      "io": "HTTP request/response; upstream-owned payload",
+      "method": "POST",
+      "owner": "chat-rust",
+      "path": "/api/v1/chat/ws-tickets",
+      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "status": "unmeasured"
+    }
+  ],
+  "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+  "runtime": {
+    "cli": [
+      "server"
+    ],
+    "dependencies": [
+      "identity",
+      "academic",
+      "billing",
+      "chat",
+      "redis"
+    ],
+    "migrations": [],
+    "note": "Gateway owns no SQL migrations or background business workers; downstream contracts remain leaf-owned.",
+    "source": "cmd/server/main.go",
+    "workers": []
+  },
+  "version": "kel.contract-inventory/v1"
+}
