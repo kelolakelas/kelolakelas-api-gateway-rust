@@ -28,9 +28,21 @@ fn bootstrap_packages_only_current_phase_inputs() {
     ] {
         assert!(!fs::read(root.join(name)).expect(name).is_empty());
     }
-    for future in ["pins/harness.json", "pins/proto.json"] {
-        assert!(!root.join(future).exists());
+    assert!(root.join("pins/harness.json").is_file());
+    assert!(!root.join("pins/proto.json").exists());
+    // KEL-247: the harness manifest must cover the three harness contracts and
+    // one entry per plan acceptance ID, each with owner and evidence bindings.
+    let manifest = fs::read_to_string(root.join("pins/harness.json")).expect("harness manifest");
+    for id in [
+        "harness.go-vs-go",
+        "harness.corrupt-golden",
+        "harness.missing-coverage",
+    ] {
+        assert!(manifest.contains(id));
     }
+    assert_eq!(manifest.matches("\"AC-").count(), 5);
+    assert!(!manifest.contains("\"owner\": \"\"") && !manifest.contains("\"owner\":\"\""));
+    assert!(!manifest.contains("\"evidence\": \"\"") && !manifest.contains("\"evidence\":\"\""));
 }
 
 #[cfg(unix)]
