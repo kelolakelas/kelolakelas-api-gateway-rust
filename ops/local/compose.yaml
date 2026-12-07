@@ -1,0 +1,27 @@
+# Dependency topology reference. The audited collector owns execution/lifecycle.
+# Do not use `docker compose up` as a substitute for collector isolation/proof.
+name: kel244-fixture
+services:
+  postgres16:
+    image: sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea
+    environment:
+      POSTGRES_USER: fixture
+      POSTGRES_HOST_AUTH_METHOD: trust
+    tmpfs:
+      - /var/lib/postgresql/data
+    networks: [fixture]
+  postgres15:
+    image: sha256:71280c83ff4f237f613c69f706729310e1ab65f70f6c06824bc53ba6b7480875
+    environment:
+      POSTGRES_USER: fixture
+      POSTGRES_HOST_AUTH_METHOD: trust
+    tmpfs:
+      - /var/lib/postgresql/data
+    networks: [fixture]
+  redis:
+    image: sha256:520775a41a63e77e06c73e35d2fd9cc15921a609516818796b4ecbb813078bc7
+    command: [redis-server, --save, "", --appendonly, "no"]
+    networks: [fixture]
+networks:
+  fixture:
+    internal: true
