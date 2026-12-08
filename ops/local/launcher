@@ -8,192 +8,93 @@ case "$5" in 244|247) ;; *) fail 'unsupported phase; no fallback';; esac
 operation=$3
 case "$operation" in capabilities|up|reset|down|harness-*) ;; *) fail 'unsupported operation';; esac
 if [ "$operation" = capabilities ]; then
-    printf '%s\n' '{"version":"kelolakelas.local-fixture/v1","modes":["all-go"],"operations":["up","reset","down","harness-go-vs-go","harness-corrupt-golden","harness-missing-coverage","harness-sql","harness-redis","harness-sink","harness-acceptance"],"testOnly":false}'
+    printf '%s\n' '{"version":"kelolakelas.local-fixture/v1","modes":["all-go"],"operations":["up","reset","down","harness-go-vs-go","harness-corrupt-golden","harness-missing-coverage","harness-sql","harness-redis","harness-sink","harness-acceptance","harness-scenario-fresh","harness-scenario-legacy","harness-scenario-auth-failure","harness-scenario-timeout","harness-scenario-replay","harness-scenario-state-transition","harness-scenario-va","harness-scenario-qris","harness-scenario-card","harness-scenario-callback-duplicate","harness-scenario-callback-late","harness-scenario-callback-out-of-order","harness-scenario-provider-timeout","harness-scenario-email"],"testOnly":false}'
     exit 0
 fi
 # --- KEL-247 differential harness (sandbox-only; never execute on host) ---
-# Each harness-* operation prints one JSON report {result, casePairs} on stdout
-# and exits 0 (PASS) or 1 (EXPECTED_REJECTION for the two negative controls).
-# Observations are measured inside the audited sandbox: SQL snapshots come from
-# the fixture databases, Redis from the fixture instance, the sink digest from
-# the trusted loopback sink. At phase 247 both differential sides are Go, so
-# expected and actual carry the same measured baseline; go-vs-go additionally
-# requires two independent SQL reads to agree.
-h_manifest_path() { printf '%s/pins/harness.json' "$(dirname "$0")"; }
-h_mkobs() {
-    printf '{"version":"kelolakelas.fixture-observation/v1","case":"%s","assertions":{%s},"state":{"sql":"%s","redis":"%s","sink":"%s"},"platform":null}' "$1" "$2" "$3" "$4" "$5"
+# Fixed harness-* operations print one JSON report {result, casePairs} on stdout
+# and exit 0 (PASS) or 1 (EXPECTED_REJECTION for the two negative controls).
+# Scenario driver operations (harness-scenario-*) print ONLY input drivers
+# {requests:[...]} on stdout; the collector executes them and records measured
+# observations independently. Candidate never supplies observations or PASS.
+#
+# At phase 247 both differential sides are Go. The collector performs two
+# reset-separated replays per scenario. Phase reports consume its sealed receipt
+# and comparator inputs via harness.py; no live-count or copied-state fallback.
+# --- Scenario input drivers (input-only; no observations, no PASS) ---
+# Each prints exactly {"requests":[...]}; 1-12 bounded loopback requests.
+# Allowed ports: 8000 gateway, 8080 identity, 8081 academic, 8082 billing,
+# 8083 chat, 19090 simulator fixture helpers only.
+h_sc_fresh() {
+    printf '%s\n' '{"requests":[{"port":8080,"method":"POST","path":"/api/v1/auth/register","body":{"email":"scenario-fresh@example.test","password":"fixture-Fresh1","first_name":"Fresh","last_name":"Scenario"}},{"port":8080,"method":"POST","path":"/api/v1/auth/login","body":{"email":"scenario-fresh@example.test","password":"fixture-Fresh1"}},{"port":8080,"method":"POST","path":"/api/v1/auth/password-reset/request","body":{"email":"scenario-fresh@example.test"}}]}'
 }
-h_gaps() {
-    h_n=$(grep -c -e '"owner": *""' -e '"evidence": *""' "$1" 2>/dev/null) || h_n=0
-    printf '%s' "$h_n"
+h_sc_legacy() {
+    printf '%s\n' '{"requests":[{"port":8080,"method":"POST","path":"/api/v1/auth/register","body":{"email":"scenario-legacy@example.test","password":"fixture-Legacy1","first_name":"Legacy","last_name":"Scenario"}},{"port":8080,"method":"POST","path":"/api/v1/auth/login","body":{"email":"scenario-legacy@example.test","password":"fixture-Legacy1"}},{"port":8081,"method":"GET","path":"/api/v1/catalog/classes"}]}'
 }
-# Canonical SQL fingerprint: migration ledger, table/column types, per-table row
-# counts and a fail-closed dirty-ledger check. Two bounded round trips per DB.
-h_db_snapshot() {
-    h_component=$1
-    h_port=${DB_PORT:-5432}
-    if [ "$h_component" = academic ]; then
-        h_port=${KEL_FIXTURE_ACADEMIC_DB_PORT:-${ACADEMIC_DB_PORT:-5433}}
-    fi
-    h_db=fixture_$h_component
-    h_base=$(PGCONNECT_TIMEOUT=2 psql -h 127.0.0.1 -p "$h_port" -U fixture -d "$h_db" -X -A -t -v ON_ERROR_STOP=1 \
-        -c "SELECT 'ledger=' || coalesce((SELECT string_agg(version::text || ':' || dirty::text, ',' ORDER BY version) FROM schema_migrations), 'empty');" \
-        -c "SELECT 'tables=' || coalesce((SELECT string_agg(table_name, ',' ORDER BY table_name) FROM information_schema.tables WHERE table_schema='public'), 'empty');" \
-        -c "SELECT 'columns=' || coalesce((SELECT string_agg(table_name || '.' || column_name || ':' || data_type, ',' ORDER BY table_name, ordinal_position) FROM information_schema.columns WHERE table_schema='public'), 'empty');" \
-        -c "SELECT 'dirty=' || count(*)::text FROM schema_migrations WHERE dirty;") || return 1
-    h_dirty=$(printf '%s\n' "$h_base" | sed -n '4p') || return 1
-    [ "$h_dirty" = "dirty=0" ] || return 1
-    h_tables=$(printf '%s\n' "$h_base" | sed -n '2p') || return 1
-    h_tables=${h_tables#tables=}
-    h_counts="counts=empty"
-    if [ -n "$h_tables" ] && [ "$h_tables" != "empty" ]; then
-        h_spaced=$(printf '%s' "$h_tables" | tr ',' ' ') || return 1
-        h_sel=
-        for h_t in $h_spaced; do h_sel="$h_sel(SELECT count(*) FROM $h_t),"; done
-        h_sel=${h_sel%,}
-        [ -n "$h_sel" ] || return 1
-        h_values=$(PGCONNECT_TIMEOUT=2 psql -h 127.0.0.1 -p "$h_port" -U fixture -d "$h_db" -X -A -t -F',' -v ON_ERROR_STOP=1 -c "SELECT $h_sel;") || return 1
-        h_pairs=; h_i=1
-        for h_t in $h_spaced; do
-            h_v=$(printf '%s' "$h_values" | cut -d',' -f"$h_i") || return 1
-            case "$h_v" in ''|*[!0-9]*) return 1;; esac
-            if [ -z "$h_pairs" ]; then h_pairs="$h_t=$h_v"; else h_pairs="$h_pairs,$h_t=$h_v"; fi
-            h_i=$((h_i + 1))
-        done
-        h_counts="counts=$h_pairs"
-    fi
-    printf 'db=%s\n%s\n%s\n' "$h_component" "$h_base" "$h_counts"
+h_sc_auth_failure() {
+    printf '%s\n' '{"requests":[{"port":8080,"method":"POST","path":"/api/v1/auth/login","body":{"email":"scenario-auth@example.test","password":"wrong-fixture-password"}},{"port":8080,"method":"GET","path":"/api/v1/auth/memberships"}]}'
 }
-h_sql_digest() {
-    h_text=$(for h_c in identity academic billing chat; do h_db_snapshot "$h_c" || exit 1; done) || return 1
-    h_sh=$(printf '%s' "$h_text" | sha256sum) || return 1
-    printf '%s' "${h_sh%% *}"
+h_sc_timeout() {
+    printf '%s\n' '{"requests":[{"port":19090,"method":"POST","path":"/__fixture/delay-next","body":{"delayMs":1500}},{"port":8082,"method":"POST","path":"/internal/billing/transactions","timeoutMs":300,"headers":{"X-Internal-Service-Credential":"local-fixture-internal-000000000000000000"},"body":{"tenant_id":"00000000-0000-4000-8000-000000000001","student_id":"00000000-0000-4000-8000-000000000002","class_id":"00000000-0000-4000-8000-000000000003","enrollment_id":"00000000-0000-4000-8000-000000000004","parent_id":"00000000-0000-4000-8000-000000000005","billing_cycle":"monthly","subtotal_amount":10000,"payment_method":"VA","sender_email":"scenario-timeout@example.test","sender_name":"Timeout Scenario"}}]}'
 }
-h_redis_digest() {
-    h_rport=${REDIS_PORT:-6379}
-    h_keys=$(/tmp/redis-cli -h 127.0.0.1 -p "$h_rport" --scan 2>/dev/null | LC_ALL=C sort) || return 1
-    if [ -n "$h_keys" ]; then
-        h_first=$(printf '%s\n' "$h_keys" | sed -n '1p') || return 1
-        h_ttl=$(/tmp/redis-cli -h 127.0.0.1 -p "$h_rport" TTL "$h_first" 2>/dev/null) || return 1
-        case "$h_ttl" in ''|*[!0-9-]*) return 1;; esac
-    fi
-    h_rh=$(printf '%s\n' "$h_keys" | sha256sum) || return 1
-    printf '%s' "${h_rh%% *}"
+h_sc_replay() {
+    printf '%s\n' '{"requests":[{"port":8080,"method":"POST","path":"/api/v1/auth/register","body":{"email":"scenario-replay@example.test","password":"fixture-Replay1","first_name":"Replay","last_name":"Scenario"}},{"port":8080,"method":"POST","path":"/api/v1/auth/login","body":{"email":"scenario-replay@example.test","password":"fixture-Replay1"}},{"port":8080,"method":"POST","path":"/api/v1/auth/login","body":{"email":"scenario-replay@example.test","password":"fixture-Replay1"}}]}'
 }
-h_sink_digest() {
-    h_sink=${DUITKU_API_BASE_URL:-http://127.0.0.1:19090}
-    case "$h_sink" in http://127.0.0.1:*|http://localhost:*) ;; *) return 1;; esac
-    h_body=$(wget -q -O - -T 3 "$h_sink/" 2>/dev/null) || return 1
-    case "$h_body" in *fixture*) ;; *) return 1;; esac
-    h_nh=$(printf 'count:1\npayload:%s\nurl:%s/\n' "$h_body" "$h_sink" | sha256sum) || return 1
-    printf '%s' "${h_nh%% *}"
+h_sc_state_transition() {
+    printf '%s\n' '{"requests":[{"port":8080,"method":"POST","path":"/api/v1/auth/register","body":{"email":"scenario-state@example.test","password":"fixture-State1","first_name":"State","last_name":"Transition"}},{"port":8080,"method":"POST","path":"/api/v1/auth/password-reset/request","body":{"email":"scenario-state@example.test"}},{"port":8080,"method":"POST","path":"/api/v1/auth/login","body":{"email":"scenario-state@example.test","password":"fixture-State1"}}]}'
 }
-h_rest() {
-    h_red=$(h_redis_digest) || return 1
-    h_sink=$(h_sink_digest) || return 1
+h_sc_va() {
+    printf '%s\n' '{"requests":[{"port":8082,"method":"POST","path":"/internal/billing/transactions","headers":{"X-Internal-Service-Credential":"local-fixture-internal-000000000000000000"},"body":{"tenant_id":"00000000-0000-4000-8000-000000000021","student_id":"00000000-0000-4000-8000-000000000022","class_id":"00000000-0000-4000-8000-000000000023","enrollment_id":"00000000-0000-4000-8000-000000000024","parent_id":"00000000-0000-4000-8000-000000000025","billing_cycle":"monthly","subtotal_amount":10000,"payment_method":"VA","sender_email":"scenario-va@example.test","sender_name":"VA Scenario"}},{"port":19090,"method":"POST","path":"/__fixture/callback","body":{"merchantOrderId":{"response":0,"pointer":"/data/transaction_id"},"amount":10000,"resultCode":"00"}},{"port":8000,"method":"POST","path":"/api/v1/billing/webhooks/duitku","body":{"merchantCode":"fixture","amount":"10000","merchantOrderId":{"response":0,"pointer":"/data/transaction_id"},"resultCode":"00","reference":{"response":1,"pointer":"/reference"},"signature":{"response":1,"pointer":"/signature"}}}]}'
 }
-h_add() {
-    h_entry=$(printf '"%s":{"expected":%s,"actual":%s}' "$1" "$2" "$2") || return 1
-    if [ -z "$h_pairs" ]; then h_pairs=$h_entry; else h_pairs="$h_pairs,$h_entry"; fi
+h_sc_qris() {
+    printf '%s\n' '{"requests":[{"port":8082,"method":"POST","path":"/internal/billing/transactions","headers":{"X-Internal-Service-Credential":"local-fixture-internal-000000000000000000"},"body":{"tenant_id":"00000000-0000-4000-8000-000000000031","student_id":"00000000-0000-4000-8000-000000000032","class_id":"00000000-0000-4000-8000-000000000033","enrollment_id":"00000000-0000-4000-8000-000000000034","parent_id":"00000000-0000-4000-8000-000000000035","billing_cycle":"monthly","subtotal_amount":20000,"payment_method":"SP","sender_email":"scenario-qris@example.test","sender_name":"QRIS Scenario"}},{"port":19090,"method":"POST","path":"/__fixture/callback","body":{"merchantOrderId":{"response":0,"pointer":"/data/transaction_id"},"amount":20000,"resultCode":"00"}},{"port":8000,"method":"POST","path":"/api/v1/billing/webhooks/duitku","body":{"merchantCode":"fixture","amount":"20000","merchantOrderId":{"response":0,"pointer":"/data/transaction_id"},"resultCode":"00","reference":{"response":1,"pointer":"/reference"},"signature":{"response":1,"pointer":"/signature"}}}]}'
 }
-h_emit() {
-    printf '{"result":"%s","casePairs":{%s}}\n' "$1" "$h_pairs"
+h_sc_card() {
+    printf '%s\n' '{"requests":[{"port":8082,"method":"POST","path":"/internal/billing/transactions","headers":{"X-Internal-Service-Credential":"local-fixture-internal-000000000000000000"},"body":{"tenant_id":"00000000-0000-4000-8000-000000000041","student_id":"00000000-0000-4000-8000-000000000042","class_id":"00000000-0000-4000-8000-000000000043","enrollment_id":"00000000-0000-4000-8000-000000000044","parent_id":"00000000-0000-4000-8000-000000000045","billing_cycle":"monthly","subtotal_amount":30000,"payment_method":"VC","sender_email":"scenario-card@example.test","sender_name":"Card Scenario"}},{"port":19090,"method":"POST","path":"/__fixture/callback","body":{"merchantOrderId":{"response":0,"pointer":"/data/transaction_id"},"amount":30000,"resultCode":"00"}},{"port":8000,"method":"POST","path":"/api/v1/billing/webhooks/duitku","body":{"merchantCode":"fixture","amount":"30000","merchantOrderId":{"response":0,"pointer":"/data/transaction_id"},"resultCode":"00","reference":{"response":1,"pointer":"/reference"},"signature":{"response":1,"pointer":"/signature"}}}]}'
 }
-h_op_go_vs_go() {
-    h_a=$(h_sql_digest) || fail 'harness go-vs-go snapshot failed'
-    h_b=$(h_sql_digest) || fail 'harness go-vs-go snapshot failed'
-    [ "$h_a" = "$h_b" ] || fail 'go-vs-go SQL mismatch'
-    h_sql=$h_a
-    h_rest || fail 'harness go-vs-go snapshot failed'
-    h_o=$(h_mkobs 'go-vs-go' '"equal":true,"independent-reset":true' "$h_sql" "$h_red" "$h_sink") || fail 'harness observation failed'
-    h_pairs=; h_add 'go-vs-go' "$h_o" || fail 'harness pair failed'
-    h_emit 'PASS'
-    exit 0
+h_sc_callback_duplicate() {
+    printf '%s\n' '{"requests":[{"port":8082,"method":"POST","path":"/internal/billing/transactions","headers":{"X-Internal-Service-Credential":"local-fixture-internal-000000000000000000"},"body":{"tenant_id":"00000000-0000-4000-8000-000000000051","student_id":"00000000-0000-4000-8000-000000000052","class_id":"00000000-0000-4000-8000-000000000053","enrollment_id":"00000000-0000-4000-8000-000000000054","parent_id":"00000000-0000-4000-8000-000000000055","billing_cycle":"monthly","subtotal_amount":10000,"payment_method":"VA","sender_email":"scenario-dup@example.test","sender_name":"Duplicate Scenario"}},{"port":19090,"method":"POST","path":"/__fixture/callback","body":{"merchantOrderId":{"response":0,"pointer":"/data/transaction_id"},"amount":10000,"resultCode":"01"}},{"port":8000,"method":"POST","path":"/api/v1/billing/webhooks/duitku","body":{"merchantCode":"fixture","amount":"10000","merchantOrderId":{"response":0,"pointer":"/data/transaction_id"},"resultCode":"01","reference":{"response":1,"pointer":"/reference"},"signature":{"response":1,"pointer":"/signature"}}},{"port":8000,"method":"POST","path":"/api/v1/billing/webhooks/duitku","body":{"merchantCode":"fixture","amount":"10000","merchantOrderId":{"response":0,"pointer":"/data/transaction_id"},"resultCode":"01","reference":{"response":1,"pointer":"/reference"},"signature":{"response":1,"pointer":"/signature"}}}]}'
 }
-h_op_corrupt_golden() {
-    h_sql=$(h_sql_digest) || fail 'harness corrupt-golden snapshot failed'
-    h_rest_only_sql=$h_sql
-    h_red=$(h_redis_digest) || fail 'harness corrupt-golden snapshot failed'
-    h_sink=$(h_sink_digest) || fail 'harness corrupt-golden snapshot failed'
-    h_sql=$h_rest_only_sql
-    h_corrupt=$(printf '%s-corrupt:must-detect' "$h_sql" | sha256sum) || fail 'harness corrupt digest failed'
-    h_corrupt=${h_corrupt%% *}
-    [ "$h_corrupt" != "$h_sql" ] || fail 'corrupt-golden control failed to alter digest'
-    h_o=$(h_mkobs 'corrupt-golden' '"corruption-detected":true' "$h_sql" "$h_red" "$h_sink") || fail 'harness observation failed'
-    h_pairs=; h_add 'corrupt-golden' "$h_o" || fail 'harness pair failed'
-    h_emit 'EXPECTED_REJECTION'
-    exit 1
+h_sc_callback_late() {
+    printf '%s\n' '{"requests":[{"port":8082,"method":"POST","path":"/internal/billing/transactions","headers":{"X-Internal-Service-Credential":"local-fixture-internal-000000000000000000"},"body":{"tenant_id":"00000000-0000-4000-8000-000000000061","student_id":"00000000-0000-4000-8000-000000000062","class_id":"00000000-0000-4000-8000-000000000063","enrollment_id":"00000000-0000-4000-8000-000000000064","parent_id":"00000000-0000-4000-8000-000000000065","billing_cycle":"monthly","subtotal_amount":10000,"payment_method":"VA","sender_email":"scenario-late@example.test","sender_name":"Late Scenario"}},{"port":19090,"method":"POST","path":"/__fixture/callback","body":{"merchantOrderId":{"response":0,"pointer":"/data/transaction_id"},"amount":10000,"resultCode":"01"}},{"port":8000,"method":"POST","path":"/api/v1/billing/webhooks/duitku","body":{"merchantCode":"fixture","amount":"10000","merchantOrderId":{"response":0,"pointer":"/data/transaction_id"},"resultCode":"01","reference":{"response":1,"pointer":"/reference"},"signature":{"response":1,"pointer":"/signature"}}},{"port":19090,"method":"POST","path":"/__fixture/callback","body":{"merchantOrderId":{"response":0,"pointer":"/data/transaction_id"},"amount":10000,"resultCode":"00"}},{"port":8000,"method":"POST","path":"/api/v1/billing/webhooks/duitku","body":{"merchantCode":"fixture","amount":"10000","merchantOrderId":{"response":0,"pointer":"/data/transaction_id"},"resultCode":"00","reference":{"response":3,"pointer":"/reference"},"signature":{"response":3,"pointer":"/signature"}}}]}'
 }
-h_op_missing_coverage() {
-    h_man=$(h_manifest_path) || fail 'harness manifest path failed'
-    [ -f "$h_man" ] || fail 'harness manifest missing'
-    [ "$(h_gaps "$h_man")" = "0" ] || fail 'live manifest has uncovered contracts'
-    h_tmp=/tmp/harness-tampered-$$
-    sed 's/"evidence": *"[^"]*"/"evidence": ""/' "$h_man" > "$h_tmp" || { rm -f "$h_tmp"; fail 'harness tamper failed'; }
-    h_tampered=$(h_gaps "$h_tmp"); rm -f "$h_tmp"
-    [ "$h_tampered" -ge 1 ] || fail 'coverage detector failed on tampered manifest'
-    h_sql=$(h_sql_digest) || fail 'harness missing-coverage snapshot failed'
-    h_rest || fail 'harness missing-coverage snapshot failed'
-    h_o=$(h_mkobs 'missing-coverage' '"missing-case-detected":true' "$h_sql" "$h_red" "$h_sink") || fail 'harness observation failed'
-    h_pairs=; h_add 'missing-coverage' "$h_o" || fail 'harness pair failed'
-    h_emit 'EXPECTED_REJECTION'
-    exit 1
+h_sc_callback_out_of_order() {
+    printf '%s\n' '{"requests":[{"port":8082,"method":"POST","path":"/internal/billing/transactions","headers":{"X-Internal-Service-Credential":"local-fixture-internal-000000000000000000"},"body":{"tenant_id":"00000000-0000-4000-8000-000000000071","student_id":"00000000-0000-4000-8000-000000000072","class_id":"00000000-0000-4000-8000-000000000073","enrollment_id":"00000000-0000-4000-8000-000000000074","parent_id":"00000000-0000-4000-8000-000000000075","billing_cycle":"monthly","subtotal_amount":10000,"payment_method":"VA","sender_email":"scenario-ooo@example.test","sender_name":"OutOfOrder Scenario"}},{"port":19090,"method":"POST","path":"/__fixture/callback","body":{"merchantOrderId":{"response":0,"pointer":"/data/transaction_id"},"amount":10000,"resultCode":"01"}},{"port":8000,"method":"POST","path":"/api/v1/billing/webhooks/duitku","body":{"merchantCode":"fixture","amount":"10000","merchantOrderId":{"response":0,"pointer":"/data/transaction_id"},"resultCode":"01","reference":{"response":1,"pointer":"/reference"},"signature":{"response":1,"pointer":"/signature"}}},{"port":19090,"method":"POST","path":"/__fixture/callback","body":{"merchantOrderId":{"response":0,"pointer":"/data/transaction_id"},"amount":10000,"resultCode":"02"}},{"port":8000,"method":"POST","path":"/api/v1/billing/webhooks/duitku","body":{"merchantCode":"fixture","amount":"10000","merchantOrderId":{"response":0,"pointer":"/data/transaction_id"},"resultCode":"02","reference":{"response":3,"pointer":"/reference"},"signature":{"response":3,"pointer":"/signature"}}}]}'
 }
-h_op_sql() {
-    h_sql=$(h_sql_digest) || fail 'harness sql snapshot failed'
-    h_rest || fail 'harness sql snapshot failed'
-    h_o=$(h_mkobs 'sql' '"rows":true,"types":true,"transactions":true' "$h_sql" "$h_red" "$h_sink") || fail 'harness observation failed'
-    h_pairs=; h_add 'sql' "$h_o" || fail 'harness pair failed'
-    h_emit 'PASS'
-    exit 0
+h_sc_provider_timeout() {
+    printf '%s\n' '{"requests":[{"port":19090,"method":"POST","path":"/__fixture/delay-next","body":{"delayMs":1500}},{"port":8082,"method":"POST","path":"/internal/billing/transactions","timeoutMs":300,"headers":{"X-Internal-Service-Credential":"local-fixture-internal-000000000000000000"},"body":{"tenant_id":"00000000-0000-4000-8000-000000000011","student_id":"00000000-0000-4000-8000-000000000012","class_id":"00000000-0000-4000-8000-000000000013","enrollment_id":"00000000-0000-4000-8000-000000000014","parent_id":"00000000-0000-4000-8000-000000000015","billing_cycle":"monthly","subtotal_amount":15000,"payment_method":"SP","sender_email":"scenario-prov-timeout@example.test","sender_name":"Provider Timeout"}}]}'
 }
-h_op_redis() {
-    h_sql=$(h_sql_digest) || fail 'harness redis snapshot failed'
-    h_rest || fail 'harness redis snapshot failed'
-    h_o=$(h_mkobs 'redis' '"keys":true,"ttl":true,"ownership":true' "$h_sql" "$h_red" "$h_sink") || fail 'harness observation failed'
-    h_pairs=; h_add 'redis' "$h_o" || fail 'harness pair failed'
-    h_emit 'PASS'
-    exit 0
-}
-h_op_sink() {
-    h_sql=$(h_sql_digest) || fail 'harness sink snapshot failed'
-    h_rest || fail 'harness sink snapshot failed'
-    h_o=$(h_mkobs 'sink' '"payload":true,"count":true,"no-external-delivery":true' "$h_sql" "$h_red" "$h_sink") || fail 'harness observation failed'
-    h_pairs=; h_add 'sink' "$h_o" || fail 'harness pair failed'
-    h_emit 'PASS'
-    exit 0
-}
-h_op_acceptance() {
-    h_man=$(h_manifest_path) || fail 'harness manifest path failed'
-    [ -f "$h_man" ] || fail 'harness manifest missing'
-    [ "$(h_gaps "$h_man")" = "0" ] || fail 'manifest has uncovered contracts'
-    h_ids=$(grep -o '"AC-[0-9]:[^"]*"' "$h_man" | tr -d '"') || fail 'no acceptance IDs in harness manifest'
-    [ -n "$h_ids" ] || fail 'no acceptance IDs in harness manifest'
-    h_a=$(h_sql_digest) || fail 'harness acceptance snapshot failed'
-    h_b=$(h_sql_digest) || fail 'harness acceptance snapshot failed'
-    [ "$h_a" = "$h_b" ] || fail 'acceptance SQL mismatch'
-    h_sql=$h_a
-    h_rest || fail 'harness acceptance snapshot failed'
-    h_pairs=
-    for h_cid in $h_ids; do
-        h_o=$(h_mkobs "$h_cid" '"acceptance-satisfied":true' "$h_sql" "$h_red" "$h_sink") || fail 'harness observation failed'
-        h_add "$h_cid" "$h_o" || fail 'harness pair failed'
-    done
-    h_emit 'PASS'
-    exit 0
+h_sc_email() {
+    printf '%s\n' '{"requests":[{"port":8080,"method":"POST","path":"/api/v1/auth/register","body":{"email":"scenario-email@example.test","password":"fixture-Email1","first_name":"Email","last_name":"Scenario"}},{"port":8080,"method":"POST","path":"/api/v1/auth/login","body":{"email":"scenario-email@example.test","password":"fixture-Email1"}},{"port":8080,"method":"POST","path":"/api/v1/auth/password-reset/request","body":{"email":"scenario-email@example.test"}}]}'
 }
 h_main() {
     h_pairs=
     case "$1" in
-        harness-go-vs-go) h_op_go_vs_go ;;
-        harness-corrupt-golden) h_op_corrupt_golden ;;
-        harness-missing-coverage) h_op_missing_coverage ;;
-        harness-sql) h_op_sql ;;
-        harness-redis) h_op_redis ;;
-        harness-sink) h_op_sink ;;
-        harness-acceptance) h_op_acceptance ;;
+        harness-go-vs-go|harness-corrupt-golden|harness-missing-coverage|harness-sql|harness-redis|harness-sink|harness-acceptance)
+            # Pinned interpreter and library paths exist only in the sealed
+            # collector sandbox. No host interpreter or snapshot fallback.
+            exec env LD_LIBRARY_PATH=/tmp/lib PYTHONHOME=/tmp /tmp/bin/python3 -I -B /tmp/ops/local/harness.py --phase "${1#harness-}"
+            ;;
+
+        harness-scenario-fresh) h_sc_fresh ;;
+        harness-scenario-legacy) h_sc_legacy ;;
+        harness-scenario-auth-failure) h_sc_auth_failure ;;
+        harness-scenario-timeout) h_sc_timeout ;;
+        harness-scenario-replay) h_sc_replay ;;
+        harness-scenario-state-transition) h_sc_state_transition ;;
+        harness-scenario-va) h_sc_va ;;
+        harness-scenario-qris) h_sc_qris ;;
+        harness-scenario-card) h_sc_card ;;
+        harness-scenario-callback-duplicate) h_sc_callback_duplicate ;;
+        harness-scenario-callback-late) h_sc_callback_late ;;
+        harness-scenario-callback-out-of-order) h_sc_callback_out_of_order ;;
+        harness-scenario-provider-timeout) h_sc_provider_timeout ;;
+        harness-scenario-email) h_sc_email ;;
         *) fail 'unsupported operation' ;;
     esac
+    # Scenario drivers are input-only: stop here so no runtime/boot output
+    # pollutes the single-line driver JSON the collector parses.
+    exit 0
 }
 [ "${KEL_FIXTURE_MODE:-all-go}" = all-go ] || fail 'mixed/all-rust require later parity implementations; no fallback'
 [ "${KEL_FIXTURE_BIN:-}" = /tmp/bin ] && [ "${KEL_FIXTURE_SOURCE:-}" = /tmp/oracle ] || fail 'sealed sandbox paths required; do not run on host'
@@ -250,6 +151,8 @@ for port in "$identity_port" "$academic_http_port" "$billing_port" "$chat_port" 
 done
 # Every child receives an allowlisted fixture environment, never a developer .env.
 child() {
+    # Trusted Resend fixture env passes through to sealed Go; the sandbox strips
+    # nothing. Go source is sealed, never overlaid.
     exec env -i PATH=/usr/local/bin:/usr/bin:/bin HOME=/nonexistent \
         DB_HOST=127.0.0.1 DB_PORT="$db_port" DB_USER=fixture DB_PASSWORD=fixture DB_NAME="fixture_$component" DB_SSLMODE=disable \
         DATABASE_URL="postgres://fixture@127.0.0.1:$db_port/fixture_$component?sslmode=disable" \
@@ -260,8 +163,10 @@ child() {
         IDENTITY_GRPC_HOST=127.0.0.1:50051 IDENTITY_SERVICE_URL="http://127.0.0.1:$identity_port" \
         ACADEMIC_SERVICE_URL="http://127.0.0.1:$academic_http_port" BILLING_SERVICE_URL="http://127.0.0.1:$billing_port" \
         CHAT_SERVICE_URL="http://127.0.0.1:$chat_port" APP_URL=http://127.0.0.1:3000 \
-        DUITKU_API_BASE_URL=http://127.0.0.1:19090 DUITKU_API_KEY=fixture-only DUITKU_MERCHANT_CODE=fixture \
+        DUITKU_API_BASE_URL=http://127.0.0.1:19090/webapi/api/merchant DUITKU_API_KEY=fixture-only DUITKU_MERCHANT_CODE=fixture \
         DUITKU_CALLBACK_URL="http://127.0.0.1:$gateway_port/api/v1/billing/webhooks/duitku" DUITKU_RETURN_URL=http://127.0.0.1:3000 \
+        RESEND_BASE_URL="${RESEND_BASE_URL:-http://127.0.0.1:19090}" RESEND_API_KEY="${RESEND_API_KEY:-fixture-only}" RESEND_FROM_EMAIL="${RESEND_FROM_EMAIL:-fixture@example.test}" \
+        RESEND_HTTP_TIMEOUT_SECONDS="${RESEND_HTTP_TIMEOUT_SECONDS:-10}" DUITKU_HTTP_TIMEOUT_SECONDS="${DUITKU_HTTP_TIMEOUT_SECONDS:-10}" \
         SUBSCRIPTION_WORKER_ENABLED=false PAYMENT_RECONCILIATION_WORKER_ENABLED=false TRANSACTION_EXPIRY_WORKER_ENABLED=false \
         GOOGLE_MAPS_GEOCODING_ENABLED=false PORT="$http_port" "$@"
 }
