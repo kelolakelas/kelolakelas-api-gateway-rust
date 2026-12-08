@@ -16,6 +16,19 @@ fn launcher_is_valid_posix_shell() {
 }
 
 #[test]
+fn python_comparator_regressions() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    assert!(
+        Command::new("python3")
+            .args(["-B", "ops/local/test_harness.py"])
+            .current_dir(root)
+            .status()
+            .expect("python3 required for comparator regressions")
+            .success()
+    );
+}
+
+#[test]
 fn bootstrap_packages_only_current_phase_inputs() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("ops/local");
     for name in [
