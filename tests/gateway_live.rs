@@ -272,12 +272,17 @@ async fn public_methods_redirects_cors_and_swagger_are_wire_compatible() {
 
 #[tokio::test]
 async fn startup_rejects_config_and_occupied_listener() {
-    let occupied = listener().await;
-    let mut f = Fixture::new(occupied.local_addr().unwrap()).await;
+    // Occupy the port exactly as the gateway binds it (wildcard). Tokio sets
+    // SO_REUSEADDR, so on macOS/BSD a wildcard bind beside a 127.0.0.1-only
+    // listener succeeds; only an identical wildcard address conflicts on every
+    // platform, matching Go's net.Listen behaviour.
+    let occupied = TcpListener::bind("0.0.0.0:0").await.unwrap();
+    let occupied_port = occupied.local_addr().unwrap().port();
+    let mut f = Fixture::new(SocketAddr::from(([127, 0, 0, 1], occupied_port))).await;
     let mut invalid = f.command().env("JWT_SECRET", "").spawn().unwrap();
     assert_eq!(exit(&mut invalid).await.code(), Some(1));
     assert!(tokio::net::TcpStream::connect(f.gateway).await.is_err());
-    f.gateway = occupied.local_addr().unwrap();
+    f.gateway = SocketAddr::from(([127, 0, 0, 1], occupied_port));
     let mut conflicting = f.command().spawn().unwrap();
     assert_eq!(exit(&mut conflicting).await.code(), Some(1));
     assert!(
