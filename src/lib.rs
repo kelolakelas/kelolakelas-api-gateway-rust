@@ -1,11 +1,13 @@
-//! KelolaKelas API Gateway Rust — KEL-249 proto spike client.
+//! KelolaKelas API Gateway Rust — local Gateway leaf and Identity proto client.
 //!
-//! Consumes the tenant contract published by the Identity service. The contract
-//! is transcribed from the pinned descriptor projection; this crate never reads
-//! across checkouts at build time (independence requirement).
+//! The tenant contract is transcribed from its pinned descriptor projection;
+//! this crate never reads across checkouts at build time.
 
 pub mod client;
 pub mod contract;
+pub mod gateway;
+pub mod gateway_config;
+pub mod gateway_server;
 
 pub use contract::tenant;
 
