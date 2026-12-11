@@ -42,7 +42,6 @@ fn bootstrap_packages_only_current_phase_inputs() {
         assert!(!fs::read(root.join(name)).expect(name).is_empty());
     }
     assert!(root.join("pins/harness.json").is_file());
-    assert!(!root.join("pins/proto.json").exists());
     // KEL-247: the harness manifest must cover the three harness contracts and
     // one entry per plan acceptance ID, each with owner and evidence bindings.
     let manifest = fs::read_to_string(root.join("pins/harness.json")).expect("harness manifest");
@@ -56,6 +55,65 @@ fn bootstrap_packages_only_current_phase_inputs() {
     assert_eq!(manifest.matches("\"AC-").count(), 5);
     assert!(!manifest.contains("\"owner\": \"\"") && !manifest.contains("\"owner\":\"\""));
     assert!(!manifest.contains("\"evidence\": \"\"") && !manifest.contains("\"evidence\":\"\""));
+}
+
+#[test]
+fn descriptor_pin_matches_reviewed_go_snapshot() {
+    use kelolakelas_api_gateway_rust::PINNED_DESCRIPTOR_DIGEST;
+
+    assert_eq!(PINNED_DESCRIPTOR_DIGEST.len(), 64);
+    assert!(
+        PINNED_DESCRIPTOR_DIGEST
+            .bytes()
+            .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+    );
+    assert_eq!(
+        PINNED_DESCRIPTOR_DIGEST,
+        "801ea85a74e01c1e1de6481e493e5324e6af7337bf82d360395a39c50c08c830"
+    );
+    let manifest: serde_json::Value =
+        serde_json::from_str(include_str!("../ops/local/pins/proto.json")).unwrap();
+    assert_eq!(manifest["version"].as_str(), Some("kel.proto-manifest/v1"));
+    assert_eq!(
+        manifest["canonical"]["digest"].as_str(),
+        Some(PINNED_DESCRIPTOR_DIGEST)
+    );
+}
+
+#[test]
+fn launcher_249_declares_only_the_input_only_proto_operation() {
+    // Static text check only: never execute the candidate launcher on host.
+    let launcher =
+        fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("ops/local/launcher"))
+            .unwrap();
+    assert!(launcher.contains(
+        r#"'{"version":"kel.proto-inputs/v1","server":"kel-proto-server","client":"kel-proto-client","sql":"kel-proto-sql"}'"#
+    ));
+    assert!(launcher.contains(r#"proto_ops=',"proto-inputs"'"#));
+    for removed in [
+        "proto-rpc",
+        "proto-sql",
+        "proto-linux",
+        "proto-acceptance",
+        "proto-macos-arm64",
+    ] {
+        // Quoted capability entries and case labels; `kel-proto-sql` is a
+        // legitimate bin name and must not trip this check.
+        for form in [
+            format!("\"{removed}\""),
+            format!("{removed}|"),
+            format!("{removed})"),
+        ] {
+            assert!(!launcher.contains(&form), "{form} must not return");
+        }
+    }
+    assert!(!launcher.contains("KEL_PROTO_MEASUREMENT"));
+    // The named bins must be real Cargo targets of the owning crates.
+    assert!(
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("src/bin/kel-proto-client.rs")
+            .is_file()
+    );
 }
 
 #[cfg(unix)]
