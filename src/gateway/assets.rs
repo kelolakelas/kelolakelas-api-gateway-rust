@@ -1,0 +1,137 @@
+use std::{io::Read, sync::LazyLock, time::SystemTime};
+
+use axum::{
+    extract::Request,
+    http::{HeaderValue, StatusCode, header},
+    response::Response,
+};
+use flate2::read::GzDecoder;
+use percent_encoding::percent_decode_str;
+
+use super::{HTML, body, redirect};
+
+static MODIFIED: LazyLock<SystemTime> = LazyLock::new(SystemTime::now);
+
+pub(super) fn initialize() {
+    LazyLock::force(&MODIFIED);
+}
+
+macro_rules! assets {
+    ($($file:literal),+ $(,)?) => {
+        fn asset(name: &str) -> Option<&'static [u8]> {
+            match name {
+                $($file => {
+                    static DATA: LazyLock<Vec<u8>> = LazyLock::new(|| {
+                        let compressed = include_bytes!(concat!("../swagger/", $file, ".gz"));
+                        let mut bytes = Vec::new();
+                        GzDecoder::new(&compressed[..]).read_to_end(&mut bytes).expect("embedded Swagger asset");
+                        bytes
+                    });
+                    Some(DATA.as_slice())
+                }),+
+                _ => None,
+            }
+        }
+    }
+}
+
+assets!(
+    "favicon-16x16.png",
+    "favicon-32x32.png",
+    "index.css",
+    "oauth2-redirect.html",
+    "swagger-initializer.js",
+    "swagger-ui-bundle.js",
+    "swagger-ui-bundle.js.map",
+    "swagger-ui-es-bundle-core.js",
+    "swagger-ui-es-bundle-core.js.map",
+    "swagger-ui-es-bundle.js",
+    "swagger-ui-es-bundle.js.map",
+    "swagger-ui-standalone-preset.js",
+    "swagger-ui-standalone-preset.js.map",
+    "swagger-ui.css",
+    "swagger-ui.css.map",
+    "swagger-ui.js",
+    "swagger-ui.js.map",
+);
+
+pub(super) async fn serve(request: Request) -> Response {
+    let raw = request
+        .uri()
+        .path()
+        .strip_prefix("/swagger/")
+        .expect("owned Swagger route");
+    let path = percent_decode_str(raw).decode_utf8_lossy();
+    if matches!(path.as_ref(), "" | "index.html") {
+        let html = include_str!("../swagger/index.html");
+        return body(
+            StatusCode::OK,
+            Some(HTML),
+            html.strip_suffix('\n').unwrap_or(html),
+        );
+    }
+    // File-server paths resolve against a closed, embedded set, not the process filesystem.
+    let mut normalized = Vec::new();
+    for part in path.split('/') {
+        match part {
+            "" | "." => (),
+            ".." => {
+                normalized.pop();
+            }
+            other => normalized.push(other),
+        }
+    }
+    let mut location = match normalized.as_slice() {
+        ["index.html"] if path.ends_with('/') => "../index.html".to_owned(),
+        ["index.html"] => "./".to_owned(),
+        [name] if path.ends_with('/') && asset(name).is_some() => format!("../{name}"),
+        _ => String::new(),
+    };
+    if !location.is_empty() {
+        if let Some(query) = request.uri().query().filter(|q| !q.is_empty()) {
+            location.push('?');
+            location.push_str(query);
+        }
+        return redirect(&location, None, axum::body::Body::empty());
+    }
+    if let [name] = normalized.as_slice()
+        && let Some(bytes) = asset(name)
+    {
+        let content_type = match name.rsplit_once('.').map(|(_, ext)| ext) {
+            Some("css") => "text/css; charset=utf-8",
+            Some("js") => "text/javascript; charset=utf-8",
+            Some("png") => "image/png",
+            Some("html") => HTML,
+            _ => "text/plain; charset=utf-8",
+        };
+        let modified = httpdate::fmt_http_date(*MODIFIED);
+        let not_modified = request
+            .headers()
+            .get(header::IF_MODIFIED_SINCE)
+            .and_then(|v| httpdate::parse_http_date(v.to_str().ok()?).ok())
+            .is_some_and(|since| *MODIFIED < since + std::time::Duration::from_secs(1));
+        let mut res = if not_modified {
+            body(StatusCode::NOT_MODIFIED, None, axum::body::Body::empty())
+        } else {
+            let mut res = body(StatusCode::OK, Some(content_type), bytes);
+            res.headers_mut()
+                .insert(header::ACCEPT_RANGES, HeaderValue::from_static("bytes"));
+            res
+        };
+        res.headers_mut().insert(
+            header::LAST_MODIFIED,
+            HeaderValue::from_str(&modified).expect("HTTP date"),
+        );
+        return res;
+    }
+    let mut res = body(
+        StatusCode::NOT_FOUND,
+        Some("text/plain; charset=utf-8"),
+        "404 page not found\n",
+    );
+    res.headers_mut().insert(
+        header::X_CONTENT_TYPE_OPTIONS,
+        HeaderValue::from_static("nosniff"),
+    );
+    res
+}

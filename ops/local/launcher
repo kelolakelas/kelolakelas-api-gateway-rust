@@ -2,10 +2,15 @@
 # This adapter is executed only by the audited isolated collector.
 set -eu
 fail() { printf '%s\n' "$*" >&2; exit 1; }
-[ "$#" = 5 ] || fail 'usage: launcher --abi kelolakelas.local-fixture/v1 capabilities|up|reset|down|harness-<case>|proto-inputs --issue 244|247|249'
+[ "$#" = 5 ] || fail 'usage: launcher --abi kelolakelas.local-fixture/v1 <operation> --issue <issue>'
 [ "$1" = --abi ] && [ "$2" = kelolakelas.local-fixture/v1 ] && [ "$4" = --issue ] || fail 'unsupported ABI or issue'
-case "$5" in 244|247|249) ;; *) fail 'unsupported phase; no fallback';; esac
 operation=$3
+if [ "$operation" = leaf-inputs ]; then
+    [ "$5" = 245 ] || fail 'leaf-inputs is declared only for 245'
+    printf '%s\n' '{"version":"kel.leaf-inputs/v1","issue":"KEL-245","binary":"kel-gateway","contracts":["gateway.http.get.009b20c407d1acd6","gateway.http.get.0587c50e302cd55b","gateway.http.get.2acf0fbfc73b5769","gateway.http.get.4005d642dddb0351","gateway.http.get.9b3d87a2245c1067","gateway.http.get.b1eeee2c92de2c74","gateway.http.get.e8f81419cb7fd7da"]}'
+    exit 0
+fi
+case "$5" in 244|247|249) ;; *) fail 'unsupported phase; no fallback';; esac
 case "$operation" in capabilities|up|reset|down|harness-*|proto-inputs) ;; *) fail 'unsupported operation';; esac
 if [ "$operation" = capabilities ]; then
     proto_ops=

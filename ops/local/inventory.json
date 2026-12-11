@@ -47,11 +47,12 @@
       "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
       "guard": "public",
       "id": "gateway.http.get.0587c50e302cd55b",
-      "io": "HTTP request/response; upstream-owned payload",
+      "io": "HTTP liveness response; no upstream requests",
       "method": "GET",
       "owner": "api-gateway-rust",
       "path": "/health",
-      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "rustSource": "src/gateway.rs",
+      "state": "Read-only; no SQL, Redis or sink operations",
       "status": "unmeasured"
     },
     {
@@ -66,11 +67,12 @@
       "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
       "guard": "public",
       "id": "gateway.http.get.9b3d87a2245c1067",
-      "io": "HTTP request/response; upstream-owned payload",
+      "io": "HTTP component readiness; required peers and optional Chat",
       "method": "GET",
       "owner": "api-gateway-rust",
       "path": "/ready",
-      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "rustSource": "src/gateway.rs",
+      "state": "Read-only HTTP probes and Redis PING",
       "status": "unmeasured"
     },
     {
@@ -85,11 +87,12 @@
       "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
       "guard": "public",
       "id": "gateway.http.get.b1eeee2c92de2c74",
-      "io": "HTTP request/response; upstream-owned payload",
+      "io": "Permanent redirect to Gateway Swagger index",
       "method": "GET",
       "owner": "api-gateway-rust",
       "path": "/swagger",
-      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "rustSource": "src/gateway.rs",
+      "state": "Read-only; no SQL, Redis or sink operations",
       "status": "unmeasured"
     },
     {
@@ -104,11 +107,12 @@
       "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
       "guard": "public",
       "id": "gateway.http.get.4005d642dddb0351",
-      "io": "HTTP request/response; upstream-owned payload",
+      "io": "Embedded Swagger UI and static assets",
       "method": "GET",
       "owner": "api-gateway-rust",
       "path": "/swagger/*any",
-      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "rustSource": "src/gateway/assets.rs",
+      "state": "Read-only; no SQL, Redis or sink operations",
       "status": "unmeasured"
     },
     {
@@ -127,7 +131,8 @@
       "method": "GET",
       "owner": "api-gateway-rust",
       "path": "/identity/swagger/*any",
-      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "rustSource": "src/gateway/proxy.rs",
+      "state": "Read-only GET of Identity Swagger; no rate limiter",
       "status": "unmeasured"
     },
     {
@@ -146,7 +151,8 @@
       "method": "GET",
       "owner": "api-gateway-rust",
       "path": "/academic/swagger/*any",
-      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "rustSource": "src/gateway/proxy.rs",
+      "state": "Read-only GET of Academic Swagger; no rate limiter",
       "status": "unmeasured"
     },
     {
@@ -165,7 +171,8 @@
       "method": "GET",
       "owner": "api-gateway-rust",
       "path": "/billing/swagger/*any",
-      "state": "Redis rate limits; downstream SQL/sinks owned by leaf",
+      "rustSource": "src/gateway/proxy.rs",
+      "state": "Read-only GET of Billing Swagger; no rate limiter",
       "status": "unmeasured"
     },
     {
