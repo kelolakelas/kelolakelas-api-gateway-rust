@@ -2,13 +2,25 @@
 # This adapter is executed only by the audited isolated collector.
 set -eu
 fail() { printf '%s\n' "$*" >&2; exit 1; }
-[ "$#" = 5 ] || fail 'usage: launcher --abi kelolakelas.local-fixture/v1 capabilities|up|reset|down|harness-<case> --issue 244|247'
+[ "$#" = 5 ] || fail 'usage: launcher --abi kelolakelas.local-fixture/v1 capabilities|up|reset|down|harness-<case>|proto-inputs --issue 244|247|249'
 [ "$1" = --abi ] && [ "$2" = kelolakelas.local-fixture/v1 ] && [ "$4" = --issue ] || fail 'unsupported ABI or issue'
-case "$5" in 244|247) ;; *) fail 'unsupported phase; no fallback';; esac
+case "$5" in 244|247|249) ;; *) fail 'unsupported phase; no fallback';; esac
 operation=$3
-case "$operation" in capabilities|up|reset|down|harness-*) ;; *) fail 'unsupported operation';; esac
+case "$operation" in capabilities|up|reset|down|harness-*|proto-inputs) ;; *) fail 'unsupported operation';; esac
 if [ "$operation" = capabilities ]; then
-    printf '%s\n' '{"version":"kelolakelas.local-fixture/v1","modes":["all-go"],"operations":["up","reset","down","harness-go-vs-go","harness-corrupt-golden","harness-missing-coverage","harness-sql","harness-redis","harness-sink","harness-acceptance","harness-scenario-fresh","harness-scenario-legacy","harness-scenario-auth-failure","harness-scenario-timeout","harness-scenario-replay","harness-scenario-state-transition","harness-scenario-va","harness-scenario-qris","harness-scenario-card","harness-scenario-callback-duplicate","harness-scenario-callback-late","harness-scenario-callback-out-of-order","harness-scenario-provider-timeout","harness-scenario-email"],"testOnly":false}'
+    proto_ops=
+    # 249 additionally declares the input-only proto operation. 244/247 do
+    # not, so a phase cannot silently borrow another phase's proof surface.
+    [ "$5" != 249 ] || proto_ops=',"proto-inputs"'
+    printf '%s\n' '{"version":"kelolakelas.local-fixture/v1","modes":["all-go"],"issue":"'"$5"'","operations":["up","reset","down","harness-go-vs-go","harness-corrupt-golden","harness-missing-coverage","harness-sql","harness-redis","harness-sink","harness-acceptance","harness-scenario-fresh","harness-scenario-legacy","harness-scenario-auth-failure","harness-scenario-timeout","harness-scenario-replay","harness-scenario-state-transition","harness-scenario-va","harness-scenario-qris","harness-scenario-card","harness-scenario-callback-duplicate","harness-scenario-callback-late","harness-scenario-callback-out-of-order","harness-scenario-provider-timeout","harness-scenario-email"'"${proto_ops}"'],"testOnly":false}'
+    exit 0
+fi
+# --- KEL-249 proto spike inputs (sandbox-only; input-only) ---
+# Names the Cargo bin targets the collector builds and runs itself. No argv,
+# paths, SQL, URLs, expected values, observations or verdicts are emitted.
+if [ "$operation" = proto-inputs ]; then
+    [ "$5" = 249 ] || fail 'proto-inputs is declared only for 249'
+    printf '%s\n' '{"version":"kel.proto-inputs/v1","server":"kel-proto-server","client":"kel-proto-client","sql":"kel-proto-sql"}'
     exit 0
 fi
 # --- KEL-247 differential harness (sandbox-only; never execute on host) ---
