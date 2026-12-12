@@ -12,6 +12,11 @@ import subprocess
 from pathlib import Path
 
 
+MIDDLEWARE = ('scope.public', 'scope.platform', 'scope.parent', 'scope.member', 'scope.credential-only',
+              'identity.session', 'redis.fixed-window', 'redis.unavailable', 'cors.request-id',
+              'proxy.client-ip', 'logs.sanitization')
+
+
 def generate(repo, revision):
     def git(*args):
         return subprocess.check_output(['git', '-C', str(repo), *args], text=True)
@@ -48,6 +53,10 @@ def generate(repo, revision):
     keys = sorted(set(re.findall(r'mapstructure:"([A-Z0-9_]+)"', config)))
     return {'version': 'kel.contract-inventory/v1', 'goSha': sha,
             'contracts': entries,
+            # KEL-248 owns cross-cutting middleware behavior, not routes; the
+            # collector requires exactly these rows and no other fields.
+            'middlewareContracts': [{'id': 'gateway.middleware.' + name, 'owner': 'api-gateway-rust',
+                                     'issue': 'KEL-248'} for name in MIDDLEWARE],
             'configuration': {'source': config_path, 'keys': keys},
             'runtime': {'source': 'cmd/server/main.go', 'workers': [], 'migrations': [],
                         'cli': ['server'], 'dependencies': ['identity', 'academic', 'billing', 'chat', 'redis'],

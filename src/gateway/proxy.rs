@@ -9,11 +9,22 @@ use axum::{
 use percent_encoding::percent_decode_str;
 use reqwest::Url;
 
-use super::{Gateway, SocketPeer, body, not_found, strip_hop_headers};
+use super::{Gateway, SocketPeer, Target, body, not_found, strip_hop_headers};
 
 const TOO_LARGE: &str = "Request body exceeds the configured limit";
 
 pub(super) async fn serve(State(state): State<Arc<Gateway>>, request: Request) -> Response {
+    let mut target = None;
+    let mut response = relay(&state, request, &mut target).await;
+    // Go records the target (the upstream host) once the body limit passed;
+    // the access log and the header merge both depend on it.
+    if let Some(target) = target {
+        response.extensions_mut().insert(Target(target));
+    }
+    response
+}
+
+async fn relay(state: &Gateway, request: Request, mark: &mut Option<String>) -> Response {
     let path = request.uri().path();
     let Some((index, suffix)) = [("/identity", 0), ("/academic", 1), ("/billing", 2)]
         .into_iter()
@@ -66,6 +77,7 @@ pub(super) async fn serve(State(state): State<Arc<Gateway>>, request: Request) -
     if has_body > limit {
         return envelope(StatusCode::PAYLOAD_TOO_LARGE, TOO_LARGE);
     }
+    *mark = Some(target.host_str().unwrap_or_default().to_owned());
     let start = tokio::time::Instant::now();
     let deadline = start + state.cfg.upstream_timeout;
     let read_deadline = parts
@@ -134,7 +146,7 @@ fn safe_swagger_path(path: &str) -> bool {
     })
 }
 
-fn merge_query(target: &Url, query: Option<&str>) -> Option<String> {
+pub(super) fn merge_query(target: &Url, query: Option<&str>) -> Option<String> {
     match (target.query(), query) {
         (Some(a), Some(b)) if !a.is_empty() && !b.is_empty() => Some(format!("{a}&{b}")),
         (a, b) => b.filter(|v| !v.is_empty()).or(a).map(str::to_owned),

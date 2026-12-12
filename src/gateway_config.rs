@@ -6,9 +6,16 @@ use reqwest::Url;
 pub struct Config {
     pub port: u16,
     pub origin: Option<String>,
+    /// HMAC key for gateway JWT verification, used byte-for-byte like Go.
+    pub jwt_secret: String,
+    /// Identity base exactly as configured: Go concatenates the session-check
+    /// path onto the configured string rather than onto a normalized URL.
+    pub identity_base: String,
     pub peers: [Peer; 3],
     pub chat: Option<Peer>,
     pub redis: Option<redis::Client>,
+    pub rate: RateLimits,
+    pub trust: Option<ClientIpTrust>,
     pub upstream_timeout: Duration,
     pub max_body_bytes: usize,
     pub read_header_timeout: Duration,
@@ -21,6 +28,67 @@ pub struct Config {
 pub struct Peer {
     pub name: &'static str,
     pub url: Option<Url>,
+}
+
+/// Fixed-window limits after Go's defaulting (non-positive means default).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RateLimits {
+    pub window: u64,
+    pub public: u64,
+    pub protected: u64,
+    pub login: u64,
+    pub register: u64,
+    pub webhook: u64,
+    pub webhook_window: u64,
+}
+
+impl RateLimits {
+    /// Limit and window for a decoded request path, mirroring Go `limitFor`.
+    pub fn limit_for(&self, path: &str) -> (u64, u64) {
+        match path {
+            "/api/v1/auth/login"
+            | "/api/v1/auth/password-reset/request"
+            | "/api/v1/auth/password-reset/confirm" => (self.login, self.window),
+            "/api/v1/auth/register" => (self.register, self.window),
+            "/api/v1/billing/webhooks/duitku" => (self.webhook, self.webhook_window),
+            "/api/v1/tenants/register"
+            | "/api/v1/invitations/verify"
+            | "/api/v1/invitations/register" => (self.public, self.window),
+            _ => (self.protected, self.window),
+        }
+    }
+}
+
+/// Proxies allowed to name the client in `header` (Gin ClientIP semantics).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ClientIpTrust {
+    pub proxies: Vec<(IpAddr, u8)>,
+    pub header: HeaderName,
+}
+
+impl ClientIpTrust {
+    pub fn trusts(&self, ip: IpAddr) -> bool {
+        let ip = ip.to_canonical();
+        self.proxies
+            .iter()
+            .any(|&(net, bits)| match (net.to_canonical(), ip) {
+                (IpAddr::V4(n), IpAddr::V4(a)) => prefix(&n.octets(), &a.octets(), bits),
+                (IpAddr::V6(n), IpAddr::V6(a)) => prefix(&n.octets(), &a.octets(), bits),
+                _ => false,
+            })
+    }
+}
+
+fn prefix(net: &[u8], addr: &[u8], bits: u8) -> bool {
+    let bits = usize::from(bits);
+    let (whole, rest) = (bits / 8, bits % 8);
+    if net[..whole] != addr[..whole] {
+        return false;
+    }
+    rest == 0 || {
+        let mask = 0xff_u8 << (8 - rest);
+        net[whole] & mask == addr[whole] & mask
+    }
 }
 
 impl Config {
@@ -85,24 +153,24 @@ impl Config {
             );
         }
 
-        validate_trust(
+        let trust = parse_trust(
             &value("TRUSTED_PROXY_CIDRS"),
             &value("TRUSTED_CLIENT_IP_HEADER"),
         )?;
-        // The limiter is not mounted on the owned routes. Still reject malformed
-        // values at startup rather than silently accepting invalid configuration.
-        for (key, fallback) in [
-            ("RATE_LIMIT_REQUESTS", 60),
-            ("RATE_LIMIT_WINDOW_SECONDS", 60),
-            ("RATE_LIMIT_PUBLIC_REQUESTS", 60),
-            ("RATE_LIMIT_PROTECTED_REQUESTS", 120),
-            ("RATE_LIMIT_LOGIN_REQUESTS", 5),
-            ("RATE_LIMIT_REGISTER_REQUESTS", 10),
-            ("RATE_LIMIT_WEBHOOK_REQUESTS", 120),
-            ("RATE_LIMIT_WEBHOOK_WINDOW_SECONDS", 60),
-        ] {
-            integer(key, fallback)?;
-        }
+        // Go applies these defaults in config and again in the middleware:
+        // a non-positive value always falls back, PUBLIC to REQUESTS and the
+        // webhook window to the general window.
+        let requests = integer("RATE_LIMIT_REQUESTS", 60)?;
+        let window = integer("RATE_LIMIT_WINDOW_SECONDS", 60)?;
+        let rate = RateLimits {
+            window: window as u64,
+            public: integer("RATE_LIMIT_PUBLIC_REQUESTS", requests)? as u64,
+            protected: integer("RATE_LIMIT_PROTECTED_REQUESTS", 120)? as u64,
+            login: integer("RATE_LIMIT_LOGIN_REQUESTS", 5)? as u64,
+            register: integer("RATE_LIMIT_REGISTER_REQUESTS", 10)? as u64,
+            webhook: integer("RATE_LIMIT_WEBHOOK_REQUESTS", 120)? as u64,
+            webhook_window: integer("RATE_LIMIT_WEBHOOK_WINDOW_SECONDS", window)? as u64,
+        };
 
         let redis_tls = match value("REDIS_TLS").as_str() {
             "1" | "t" | "T" | "true" | "TRUE" | "True" => true,
@@ -153,7 +221,11 @@ impl Config {
         Ok(Self {
             port,
             origin,
+            jwt_secret: value("JWT_SECRET"),
+            identity_base: default("IDENTITY_SERVICE_URL", "http://localhost:8080"),
             redis,
+            rate,
+            trust,
             upstream_timeout,
             max_body_bytes,
             read_header_timeout,
@@ -208,9 +280,9 @@ fn app_origin(raw: &str) -> Result<Option<String>, String> {
     Ok(Some(format!("{}://{authority}", url.scheme())))
 }
 
-fn validate_trust(raw_cidrs: &str, raw_header: &str) -> Result<(), String> {
+fn parse_trust(raw_cidrs: &str, raw_header: &str) -> Result<Option<ClientIpTrust>, String> {
     let header = raw_header.trim();
-    let mut count = 0;
+    let mut proxies = Vec::new();
     for entry in raw_cidrs
         .split(',')
         .map(str::trim)
@@ -223,28 +295,31 @@ fn validate_trust(raw_cidrs: &str, raw_header: &str) -> Result<(), String> {
             format!("TRUSTED_PROXY_CIDRS entry {entry:?} is not a valid IP address or CIDR range")
         };
         let addr: IpAddr = ip.parse().map_err(|_| invalid())?;
-        if let Some(bits) = bits {
-            let limit = if addr.is_ipv4() { 32 } else { 128 };
-            let bits = bits
+        let limit = if addr.is_ipv4() { 32 } else { 128 };
+        let bits = match bits {
+            Some(bits) => bits
                 .parse::<u8>()
                 .ok()
                 .filter(|&bits| bits <= limit)
-                .ok_or_else(invalid)?;
-            if bits == 0 {
-                return Err(format!(
-                    "TRUSTED_PROXY_CIDRS entry {entry:?} trusts every address"
-                ));
-            }
+                .ok_or_else(invalid)?,
+            None => limit,
+        };
+        if bits == 0 {
+            return Err(format!(
+                "TRUSTED_PROXY_CIDRS entry {entry:?} trusts every address"
+            ));
         }
-        count += 1;
+        proxies.push((addr, bits));
     }
-    if (count == 0) != header.is_empty() {
+    if proxies.is_empty() != header.is_empty() {
         return Err("TRUSTED_PROXY_CIDRS and TRUSTED_CLIENT_IP_HEADER must be set together".into());
     }
-    if !header.is_empty() && HeaderName::from_bytes(header.as_bytes()).is_err() {
-        return Err("TRUSTED_CLIENT_IP_HEADER is not a valid HTTP header name".into());
+    if header.is_empty() {
+        return Ok(None);
     }
-    Ok(())
+    let header = HeaderName::from_bytes(header.as_bytes())
+        .map_err(|_| "TRUSTED_CLIENT_IP_HEADER is not a valid HTTP header name")?;
+    Ok(Some(ClientIpTrust { proxies, header }))
 }
 
 #[cfg(test)]

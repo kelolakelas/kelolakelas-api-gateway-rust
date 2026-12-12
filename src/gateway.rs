@@ -1,7 +1,16 @@
+mod api;
 mod assets;
+mod jwt;
+mod limit;
+mod log;
 mod proxy;
 
-use std::{collections::BTreeMap, net::IpAddr, sync::Arc, time::Duration};
+use std::{
+    collections::BTreeMap,
+    net::IpAddr,
+    sync::Arc,
+    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
+};
 
 use axum::{
     Router,
@@ -13,11 +22,15 @@ use axum::{
     routing::MethodFilter,
     routing::on,
 };
+use percent_encoding::percent_decode_str;
 use reqwest::{Client, Url, redirect::Policy};
 
 use crate::gateway_config::Config;
 
 const PROBE_TIMEOUT: Duration = Duration::from_secs(1);
+/// Go `ProxyHandler.CheckSession` uses a 3 s client timeout.
+const SESSION_TIMEOUT: Duration = Duration::from_secs(3);
+const TOO_LARGE: &str = "Request body exceeds the configured limit";
 const REQUEST_ID: &str = "x-request-id";
 const HTML: &str = "text/html; charset=utf-8";
 const JSON: &str = "application/json; charset=utf-8";
@@ -25,7 +38,14 @@ const JSON: &str = "application/json; charset=utf-8";
 struct Gateway {
     cfg: Config,
     http: Client,
+    /// Session checks follow redirects like Go's default `http.Client`.
+    session: Client,
+    limiter: limit::Limiter,
 }
+
+/// The upstream a proxied response came from, for the access log.
+#[derive(Clone)]
+struct Target(String);
 
 pub(crate) async fn router(cfg: Config) -> Result<Router, reqwest::Error> {
     assets::initialize();
@@ -39,7 +59,17 @@ pub(crate) async fn router(cfg: Config) -> Result<Router, reqwest::Error> {
         .redirect(Policy::none())
         .no_proxy()
         .build()?;
-    let state = Arc::new(Gateway { cfg, http });
+    let session = Client::builder()
+        .timeout(SESSION_TIMEOUT)
+        .no_proxy()
+        .build()?;
+    let limiter = limit::Limiter::new(cfg.redis.clone());
+    let state = Arc::new(Gateway {
+        cfg,
+        http,
+        session,
+        limiter,
+    });
     // Explicit GET instead of axum's get(): Gin does not auto-enable HEAD or
     // emit Allow/405. All business and protected routes remain unmounted.
     let routes = Router::new()
@@ -81,6 +111,8 @@ async fn front_door(
     mut request: Request,
     next: Next,
 ) -> Response {
+    // gin redirects trailing slashes during route lookup, before any
+    // middleware: no request ID, CORS, limiter or access log.
     if request.method() == Method::GET {
         let path = match request.uri().path() {
             "/health/" => Some("/health"),
@@ -88,7 +120,10 @@ async fn front_door(
             "/identity/swagger" => Some("/identity/swagger/"),
             "/academic/swagger" => Some("/academic/swagger/"),
             "/billing/swagger" => Some("/billing/swagger/"),
-            _ => None,
+            other => api::REDIRECTS
+                .iter()
+                .find(|(from, _)| *from == other)
+                .map(|(_, to)| *to),
         };
         if let Some(path) = path {
             let mut location = path.to_owned();
@@ -99,6 +134,8 @@ async fn front_door(
             return moved(&location);
         }
     }
+    let started = Instant::now();
+    // RequestIDMiddleware: caller value when valid, else a fresh one.
     let inbound_id = request
         .headers()
         .get(REQUEST_ID)
@@ -112,49 +149,157 @@ async fn front_door(
                     .all(|b| b.is_ascii_alphanumeric() || b"-_.".contains(&b))
         });
     let id = inbound_id.map(str::to_owned).unwrap_or_else(request_id);
-    let id = HeaderValue::from_str(&id).expect("validated or generated request ID");
+    let id_value = HeaderValue::from_str(&id).expect("validated or generated request ID");
     let headers = request.headers_mut();
-    headers.insert(REQUEST_ID, id.clone());
+    headers.insert(REQUEST_ID, id_value.clone());
+    // StripUntrustedContextHeaders.
     headers.remove("x-tenant-id");
     headers.remove("x-internal-service-credential");
-    let origin = headers
+    // Headers the Go middleware writes before the handler, in order. A
+    // handler's own headers replace these; a relayed upstream adds to them.
+    let mut early = HeaderMap::new();
+    early.insert(REQUEST_ID, id_value);
+    let method = request.method().clone();
+    let raw_path = request.uri().path().to_owned();
+    let path = percent_decode_str(&raw_path).collect::<Vec<u8>>();
+    let peer = request.extensions().get::<SocketPeer>().map(|p| p.0);
+    let client_ip = limit::client_ip(state.cfg.trust.as_ref(), peer, request.headers());
+    let response = respond(
+        &state, request, next, &method, &path, &client_ip, &mut early,
+    )
+    .await;
+    let target = response.extensions().get::<Target>().cloned();
+    let response = merge(early, response, target.is_some());
+    // AccessLogMiddleware: request path without its query, never headers.
+    let path_text = String::from_utf8_lossy(&path);
+    let latency = i64::try_from(started.elapsed().as_millis()).unwrap_or(i64::MAX);
+    let mut fields = vec![
+        ("request_id", log::Field::Str(&id)),
+        ("method", log::Field::Str(method.as_str())),
+        ("path", log::Field::Str(&path_text)),
+        (
+            "status",
+            log::Field::Int(i64::from(response.status().as_u16())),
+        ),
+        ("latency_ms", log::Field::Int(latency)),
+        ("client_ip", log::Field::Str(&client_ip)),
+    ];
+    if let Some(Target(target)) = &target {
+        fields.push(("target", log::Field::Str(target)));
+    }
+    log::info("gateway access", &fields);
+    response
+}
+
+/// CORS, the limiter and routing: everything inside the access log.
+async fn respond(
+    state: &Arc<Gateway>,
+    request: Request,
+    next: Next,
+    method: &Method,
+    path: &[u8],
+    client_ip: &str,
+    early: &mut HeaderMap,
+) -> Response {
+    // CORSMiddleware.
+    let origin = request
+        .headers()
         .get(header::ORIGIN)
-        .filter(|value| !value.is_empty());
-    let allowed = origin
-        .filter(|v| {
-            state
-                .cfg
-                .origin
-                .as_deref()
-                .is_some_and(|configured| v.as_bytes() == configured.as_bytes())
-        })
+        .filter(|value| !value.is_empty())
         .cloned();
-    let mut response = if origin.is_some() && allowed.is_none() {
-        body(StatusCode::FORBIDDEN, None, Body::empty())
-    } else if request.method() == Method::OPTIONS {
-        body(StatusCode::NO_CONTENT, None, Body::empty())
-    } else if request.method() != Method::GET {
-        // Axum derives HEAD and an Allow header from GET even with a
-        // method fallback. Gin's GET-only routes treat both as not found.
-        not_found(request).await
-    } else {
-        next.run(request).await
-    };
-    if let Some(origin) = allowed {
-        let h = response.headers_mut();
-        h.insert(header::ACCESS_CONTROL_ALLOW_ORIGIN, origin);
-        h.insert(
+    if let Some(origin) = origin {
+        let configured = state.cfg.origin.as_deref().unwrap_or_default();
+        if configured.is_empty() || origin.as_bytes() != configured.as_bytes() {
+            return body(StatusCode::FORBIDDEN, None, Body::empty());
+        }
+        early.insert(header::ACCESS_CONTROL_ALLOW_ORIGIN, origin);
+        early.insert(
             header::ACCESS_CONTROL_ALLOW_METHODS,
             HeaderValue::from_static("GET, POST, PUT, PATCH, DELETE, OPTIONS"),
         );
-        h.insert(
+        early.insert(
             header::ACCESS_CONTROL_ALLOW_HEADERS,
             HeaderValue::from_static("Origin, Content-Type, Accept, Authorization"),
         );
-        h.append(header::VARY, HeaderValue::from_static("Origin"));
+        early.insert(header::VARY, HeaderValue::from_static("Origin"));
     }
-    // ReverseProxy copies the downstream header as a second value when supplied.
-    response.headers_mut().append(REQUEST_ID, id);
+    if *method == Method::OPTIONS {
+        return body(StatusCode::NO_CONTENT, None, Body::empty());
+    }
+    // RateLimitMiddleware: every /api/ request, matched route or not.
+    if path.starts_with(b"/api/") {
+        let (limit, window) = limit_for(&state.cfg.rate, path);
+        let limit = i64::try_from(limit).unwrap_or(i64::MAX);
+        set_rate_headers(early, limit, limit);
+        let now = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_secs();
+        let key = limit::key(client_ip, method.as_str(), path, window, now);
+        if let limit::Verdict::Counted {
+            remaining,
+            retry_after,
+        } = state.limiter.count(&key, limit, window).await
+        {
+            set_rate_headers(early, limit, remaining);
+            if let Some(retry) = retry_after {
+                early.insert(header::RETRY_AFTER, HeaderValue::from(retry));
+                return json(
+                    StatusCode::TOO_MANY_REQUESTS,
+                    serde_json::json!({"status":"error", "message":"Rate limit exceeded", "data":null}),
+                );
+            }
+        }
+    }
+    if let Some((guard, upstream)) = api::route(method, path) {
+        return api::serve(state, request, guard, upstream).await;
+    }
+    if *method != Method::GET {
+        // Axum derives HEAD and an Allow header from GET even with a
+        // method fallback. Gin's GET-only routes treat both as not found.
+        return not_found(request).await;
+    }
+    next.run(request).await
+}
+
+/// Go `RateLimitConfig.limitFor` on the decoded path.
+fn limit_for(rate: &crate::gateway_config::RateLimits, path: &[u8]) -> (u64, u64) {
+    match path {
+        b"/api/v1/auth/login"
+        | b"/api/v1/auth/password-reset/request"
+        | b"/api/v1/auth/password-reset/confirm" => (rate.login, rate.window),
+        b"/api/v1/auth/register" => (rate.register, rate.window),
+        b"/api/v1/billing/webhooks/duitku" => (rate.webhook, rate.webhook_window),
+        b"/api/v1/tenants/register"
+        | b"/api/v1/invitations/verify"
+        | b"/api/v1/invitations/register" => (rate.public, rate.window),
+        _ => (rate.protected, rate.window),
+    }
+}
+
+fn set_rate_headers(headers: &mut HeaderMap, limit: i64, remaining: i64) {
+    headers.insert("x-ratelimit-limit", HeaderValue::from(limit));
+    headers.insert("x-ratelimit-remaining", HeaderValue::from(remaining));
+}
+
+/// Combine the middleware headers with the handler's. Go handlers `Set`
+/// their headers (replacing), while `ReverseProxy` `Add`s upstream headers
+/// after the ones the middleware already wrote.
+fn merge(early: HeaderMap, mut response: Response, relayed: bool) -> Response {
+    let handler = std::mem::replace(response.headers_mut(), early);
+    let headers = response.headers_mut();
+    let mut last = None;
+    for (name, value) in handler {
+        let name = name
+            .or(last.clone())
+            .expect("first header entry has a name");
+        if relayed || last.as_ref() == Some(&name) {
+            headers.append(name.clone(), value);
+        } else {
+            headers.insert(name.clone(), value);
+        }
+        last = Some(name);
+    }
     response
 }
 

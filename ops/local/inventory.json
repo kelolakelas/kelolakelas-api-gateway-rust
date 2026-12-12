@@ -2989,6 +2989,63 @@
     }
   ],
   "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+  "middlewareContracts": [
+    {
+      "id": "gateway.middleware.scope.public",
+      "issue": "KEL-248",
+      "owner": "api-gateway-rust"
+    },
+    {
+      "id": "gateway.middleware.scope.platform",
+      "issue": "KEL-248",
+      "owner": "api-gateway-rust"
+    },
+    {
+      "id": "gateway.middleware.scope.parent",
+      "issue": "KEL-248",
+      "owner": "api-gateway-rust"
+    },
+    {
+      "id": "gateway.middleware.scope.member",
+      "issue": "KEL-248",
+      "owner": "api-gateway-rust"
+    },
+    {
+      "id": "gateway.middleware.scope.credential-only",
+      "issue": "KEL-248",
+      "owner": "api-gateway-rust"
+    },
+    {
+      "id": "gateway.middleware.identity.session",
+      "issue": "KEL-248",
+      "owner": "api-gateway-rust"
+    },
+    {
+      "id": "gateway.middleware.redis.fixed-window",
+      "issue": "KEL-248",
+      "owner": "api-gateway-rust"
+    },
+    {
+      "id": "gateway.middleware.redis.unavailable",
+      "issue": "KEL-248",
+      "owner": "api-gateway-rust"
+    },
+    {
+      "id": "gateway.middleware.cors.request-id",
+      "issue": "KEL-248",
+      "owner": "api-gateway-rust"
+    },
+    {
+      "id": "gateway.middleware.proxy.client-ip",
+      "issue": "KEL-248",
+      "owner": "api-gateway-rust"
+    },
+    {
+      "id": "gateway.middleware.logs.sanitization",
+      "issue": "KEL-248",
+      "owner": "api-gateway-rust"
+    }
+  ],
   "runtime": {
     "cli": [
       "server"
