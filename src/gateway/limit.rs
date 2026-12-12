@@ -204,18 +204,15 @@ fn go_parse_ip(text: &str) -> Option<IpAddr> {
 
 #[cfg(test)]
 mod tests {
-    use axum::http::{HeaderName, HeaderValue};
+    use axum::http::HeaderValue;
 
     use super::*;
+    use crate::gateway_config::parse_trust;
 
     fn trust() -> ClientIpTrust {
-        ClientIpTrust {
-            proxies: vec![
-                ("127.0.0.2".parse().unwrap(), 32),
-                ("10.0.0.0".parse().unwrap(), 8),
-            ],
-            header: HeaderName::from_static("x-forwarded-for"),
-        }
+        parse_trust("127.0.0.2,10.0.0.0/8", "X-Forwarded-For")
+            .unwrap()
+            .unwrap()
     }
 
     fn headers(values: &[&str]) -> HeaderMap {

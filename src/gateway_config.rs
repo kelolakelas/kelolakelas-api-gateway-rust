@@ -1,4 +1,9 @@
-use std::{collections::HashMap, env, io, net::IpAddr, time::Duration};
+use std::{
+    collections::HashMap,
+    env, io,
+    net::{IpAddr, Ipv6Addr},
+    time::Duration,
+};
 
 use axum::http::HeaderName;
 use reqwest::Url;
@@ -62,32 +67,28 @@ impl RateLimits {
 /// Proxies allowed to name the client in `header` (Gin ClientIP semantics).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ClientIpTrust {
-    pub proxies: Vec<(IpAddr, u8)>,
+    proxies: Vec<ProxyNetwork>,
     pub header: HeaderName,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ProxyNetwork {
+    V4 { network: u32, mask: u32 },
+    V6 { network: u128, mask: u128 },
 }
 
 impl ClientIpTrust {
     pub fn trusts(&self, ip: IpAddr) -> bool {
         let ip = ip.to_canonical();
-        self.proxies
-            .iter()
-            .any(|&(net, bits)| match (net.to_canonical(), ip) {
-                (IpAddr::V4(n), IpAddr::V4(a)) => prefix(&n.octets(), &a.octets(), bits),
-                (IpAddr::V6(n), IpAddr::V6(a)) => prefix(&n.octets(), &a.octets(), bits),
-                _ => false,
-            })
-    }
-}
-
-fn prefix(net: &[u8], addr: &[u8], bits: u8) -> bool {
-    let bits = usize::from(bits);
-    let (whole, rest) = (bits / 8, bits % 8);
-    if net[..whole] != addr[..whole] {
-        return false;
-    }
-    rest == 0 || {
-        let mask = 0xff_u8 << (8 - rest);
-        net[whole] & mask == addr[whole] & mask
+        self.proxies.iter().any(|&net| match (net, ip) {
+            (ProxyNetwork::V4 { network, mask }, IpAddr::V4(addr)) => {
+                u32::from(addr) & mask == network
+            }
+            (ProxyNetwork::V6 { network, mask }, IpAddr::V6(addr)) => {
+                u128::from(addr) & mask == network
+            }
+            _ => false,
+        })
     }
 }
 
@@ -280,7 +281,10 @@ fn app_origin(raw: &str) -> Result<Option<String>, String> {
     Ok(Some(format!("{}://{authority}", url.scheme())))
 }
 
-fn parse_trust(raw_cidrs: &str, raw_header: &str) -> Result<Option<ClientIpTrust>, String> {
+pub(crate) fn parse_trust(
+    raw_cidrs: &str,
+    raw_header: &str,
+) -> Result<Option<ClientIpTrust>, String> {
     let header = raw_header.trim();
     let mut proxies = Vec::new();
     for entry in raw_cidrs
@@ -294,14 +298,25 @@ fn parse_trust(raw_cidrs: &str, raw_header: &str) -> Result<Option<ClientIpTrust
         let invalid = || {
             format!("TRUSTED_PROXY_CIDRS entry {entry:?} is not a valid IP address or CIDR range")
         };
-        let addr: IpAddr = ip.parse().map_err(|_| invalid())?;
+        let mut addr: IpAddr = ip.parse().map_err(|_| invalid())?;
+        // Go unmaps a bare host before choosing its width, but keeps the
+        // original family of a CIDR until after masking off its host bits.
+        if bits.is_none() {
+            addr = addr.to_canonical();
+        }
         let limit = if addr.is_ipv4() { 32 } else { 128 };
         let bits = match bits {
-            Some(bits) => bits
-                .parse::<u8>()
-                .ok()
-                .filter(|&bits| bits <= limit)
-                .ok_or_else(invalid)?,
+            Some(bits) => {
+                if !bits.bytes().all(|b| b.is_ascii_digit())
+                    || (bits.len() > 1 && bits.starts_with('0'))
+                {
+                    return Err(invalid());
+                }
+                bits.parse::<u8>()
+                    .ok()
+                    .filter(|&bits| bits <= limit)
+                    .ok_or_else(invalid)?
+            }
             None => limit,
         };
         if bits == 0 {
@@ -309,7 +324,29 @@ fn parse_trust(raw_cidrs: &str, raw_header: &str) -> Result<Option<ClientIpTrust
                 "TRUSTED_PROXY_CIDRS entry {entry:?} trusts every address"
             ));
         }
-        proxies.push((addr, bits));
+        let net = match addr {
+            IpAddr::V4(addr) => {
+                let mask = u32::MAX << (32 - bits);
+                ProxyNetwork::V4 {
+                    network: u32::from(addr) & mask,
+                    mask,
+                }
+            }
+            IpAddr::V6(addr) => {
+                let mask = u128::MAX << (128 - bits);
+                let network = u128::from(addr) & mask;
+                // net.IPNet.Contains unmaps only the masked network and
+                // uses the final four mask bytes for an IPv4-mapped network.
+                match Ipv6Addr::from(network).to_ipv4_mapped() {
+                    Some(addr) => ProxyNetwork::V4 {
+                        network: u32::from(addr),
+                        mask: mask as u32,
+                    },
+                    None => ProxyNetwork::V6 { network, mask },
+                }
+            }
+        };
+        proxies.push(net);
     }
     if proxies.is_empty() != header.is_empty() {
         return Err("TRUSTED_PROXY_CIDRS and TRUSTED_CLIENT_IP_HEADER must be set together".into());
@@ -353,6 +390,56 @@ mod tests {
         assert_eq!(config.max_body_bytes, 1 << 20);
     }
 
+    fn client_ip_trust(cidr: &str) -> ClientIpTrust {
+        fixture(&[
+            ("TRUSTED_PROXY_CIDRS", cidr),
+            ("TRUSTED_CLIENT_IP_HEADER", "X-Real-IP"),
+        ])
+        .unwrap()
+        .trust
+        .unwrap()
+    }
+
+    #[test]
+    fn trusted_proxy_ranges_mask_host_bits_and_keep_families_separate() {
+        let ipv4 = client_ip_trust("192.0.2.200/25");
+        assert!(ipv4.trusts("192.0.2.128".parse().unwrap()));
+        assert!(ipv4.trusts("::ffff:192.0.2.255".parse().unwrap()));
+        assert!(!ipv4.trusts("192.0.2.127".parse().unwrap()));
+        assert!(!ipv4.trusts("::192.0.2.200".parse().unwrap()));
+
+        let ipv6 = client_ip_trust("2001:db8:0:0:d123::1/65");
+        assert!(ipv6.trusts("2001:db8:0:0:8000::".parse().unwrap()));
+        assert!(!ipv6.trusts("2001:db8:0:0:7fff::".parse().unwrap()));
+        assert!(!ipv6.trusts("192.0.2.200".parse().unwrap()));
+    }
+
+    #[test]
+    fn mapped_proxy_entries_use_the_mask_of_the_normalized_family() {
+        let host = client_ip_trust("192.0.2.200");
+        assert_eq!(client_ip_trust("::ffff:192.0.2.200"), host);
+        assert_eq!(client_ip_trust("::ffff:c000:2c8/128"), host);
+        assert_eq!(
+            client_ip_trust("::ffff:192.0.2.200/121"),
+            client_ip_trust("192.0.2.128/25"),
+        );
+
+        // /96 retains the mapped marker; /95 masks it away. The latter
+        // must stay IPv6 rather than becoming an IPv4 trust range.
+        assert_eq!(
+            client_ip_trust("::ffff:192.0.2.200/96").proxies,
+            [ProxyNetwork::V4 {
+                network: 0,
+                mask: 0,
+            }],
+        );
+        let ipv6 = client_ip_trust("::ffff:192.0.2.200/95");
+        assert_eq!(ipv6, client_ip_trust("::fffe:0:0/95"));
+        assert!(ipv6.trusts("::fffe:0:1".parse().unwrap()));
+        assert!(!ipv6.trusts("192.0.2.200".parse().unwrap()));
+        assert!(!ipv6.trusts("::ffff:192.0.2.200".parse().unwrap()));
+    }
+
     #[test]
     fn rejects_invalid_configuration() {
         for (key, value) in [
@@ -366,10 +453,25 @@ mod tests {
             ("SERVER_WRITE_TIMEOUT_SECONDS", "30"),
             ("SERVER_SHUTDOWN_TIMEOUT_SECONDS", "9223372037"),
             ("TRUSTED_CLIENT_IP_HEADER", "X-Real-IP"),
-            ("TRUSTED_PROXY_CIDRS", "::/0"),
-            ("TRUSTED_PROXY_CIDRS", "2001:db8::1/129"),
         ] {
             assert!(fixture(&[(key, value)]).is_err(), "accepted {key}={value}");
+        }
+        for cidr in [
+            "0.0.0.0/0",
+            "::/0",
+            "192.0.2.200/33",
+            "2001:db8::1/129",
+            "192.0.2.200/+24",
+            "192.0.2.200/024",
+        ] {
+            assert!(
+                fixture(&[
+                    ("TRUSTED_PROXY_CIDRS", cidr),
+                    ("TRUSTED_CLIENT_IP_HEADER", "X-Real-IP"),
+                ])
+                .is_err(),
+                "accepted {cidr}",
+            );
         }
     }
 }

@@ -71,7 +71,7 @@ pub(crate) async fn router(cfg: Config) -> Result<Router, reqwest::Error> {
         limiter,
     });
     // Explicit GET instead of axum's get(): Gin does not auto-enable HEAD or
-    // emit Allow/405. All business and protected routes remain unmounted.
+    // emit Allow/405. Business routes use the separate API dispatcher below.
     let routes = Router::new()
         .route("/health", on(MethodFilter::GET, health))
         .route("/ready", on(MethodFilter::GET, ready))
