@@ -10,6 +10,7 @@ use axum::{
 };
 use reqwest::{Client, Method, Response, redirect::Policy};
 use tokio::{
+    io::{AsyncBufReadExt, AsyncWriteExt, BufReader},
     net::TcpListener,
     process::{Child, Command},
     sync::{Notify, oneshot},
@@ -268,6 +269,132 @@ async fn public_methods_redirects_cors_and_swagger_are_wire_compatible() {
     signal(&mut child).await;
     assert!(exit(&mut child).await.success());
     upstream.abort();
+}
+
+#[tokio::test]
+async fn api_relay_failure_logs_omit_query_and_keep_access_correlation() {
+    const PATH: &str = "/api/v1/invitations/verify";
+    const MARKER: &str = "benign-relay-query-marker";
+    let cases = [
+        ("send-failed", None, false, 502, "upstream request failed"),
+        (
+            "send-timeout",
+            None,
+            true,
+            504,
+            "upstream request timed out",
+        ),
+        (
+            "body-failed",
+            Some("HTTP/1.1 200 OK\r\nContent-Length: 10\r\n\r\nx"),
+            false,
+            502,
+            "upstream response read failed",
+        ),
+        (
+            "body-timeout",
+            Some("HTTP/1.1 200 OK\r\nContent-Length: 10\r\n\r\nx"),
+            true,
+            504,
+            "upstream response read timed out",
+        ),
+    ];
+    let peer = listener().await;
+    let f = Fixture::new(peer.local_addr().unwrap()).await;
+    let upstream = tokio::spawn(async move {
+        let mut held = Vec::new();
+        for (id, prefix, stall, ..) in cases {
+            let (stream, _) = peer.accept().await.unwrap();
+            let mut stream = BufReader::new(stream);
+            let mut line = String::new();
+            stream.read_line(&mut line).await.unwrap();
+            assert_eq!(line, format!("GET {PATH}?token={MARKER}-{id} HTTP/1.1\r\n"));
+            loop {
+                line.clear();
+                assert_ne!(stream.read_line(&mut line).await.unwrap(), 0);
+                if line == "\r\n" {
+                    break;
+                }
+            }
+            let mut stream = stream.into_inner();
+            if let Some(prefix) = prefix {
+                stream.write_all(prefix.as_bytes()).await.unwrap();
+            }
+            // Keep stalled streams open until the gateway has answered. The
+            // other cases see EOF either before headers or during the body.
+            if stall {
+                held.push(stream);
+            }
+        }
+        held
+    });
+    let mut child = f
+        .command()
+        .env("PROXY_UPSTREAM_TIMEOUT_SECONDS", "1")
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    f.listening().await;
+
+    for (id, _, _, status, _) in cases {
+        let res = f
+            .client
+            .get(format!("http://{}{PATH}?token={MARKER}-{id}", f.gateway))
+            .header("x-request-id", id)
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(res.status(), status, "{id}");
+        assert_eq!(res.headers()["x-request-id"], id);
+        let message = if status == 504 {
+            "Upstream service timed out"
+        } else {
+            "Upstream service is unavailable"
+        };
+        assert_eq!(
+            res.json::<serde_json::Value>().await.unwrap(),
+            serde_json::json!({"status":"error", "message":message, "data":null}),
+            "{id}"
+        );
+    }
+    drop(upstream.await.unwrap());
+    signal(&mut child).await;
+    let output = timeout(Duration::from_secs(6), child.wait_with_output())
+        .await
+        .expect("bounded process exit")
+        .unwrap();
+    assert!(output.status.success());
+    let stdout = String::from_utf8(output.stdout).unwrap();
+    let stderr = String::from_utf8(output.stderr).unwrap();
+    assert!(
+        !stdout.contains(MARKER) && !stderr.contains(MARKER),
+        "query marker reached the gateway logs"
+    );
+    let events: Vec<serde_json::Value> = stdout
+        .lines()
+        .map(|line| serde_json::from_str(line).unwrap())
+        .collect();
+    for (id, _, _, status, classification) in cases {
+        let event = |msg| {
+            let mut matching = events
+                .iter()
+                .filter(|line| line["msg"] == msg && line["request_id"] == id);
+            let line = matching
+                .next()
+                .unwrap_or_else(|| panic!("missing {msg} for {id}"));
+            assert!(matching.next().is_none(), "duplicate {msg} for {id}");
+            assert_eq!(line["method"], "GET");
+            assert_eq!(line["path"], PATH);
+            assert_eq!(line["status"], status);
+            line
+        };
+        assert_eq!(
+            event("gateway proxy request failed")["error"],
+            classification
+        );
+        assert_eq!(event("gateway access")["target"], "identity-service");
+    }
 }
 
 #[tokio::test]

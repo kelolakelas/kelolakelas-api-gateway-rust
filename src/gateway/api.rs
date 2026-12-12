@@ -197,7 +197,9 @@ async fn relay(state: &Gateway, request: Request, base: Option<&Url>) -> Respons
         .to_owned();
     let path = request.uri().path().to_owned();
     let method = request.method().as_str().to_owned();
-    let failure = |status: StatusCode, message: &str, error: &str| {
+    // Transport errors can include the full upstream URL (and its query).
+    // Log fixed classifications, never dependency error text.
+    let failure = |status: StatusCode, message: &str, error: &'static str| {
         log::error(
             "gateway proxy request failed",
             &[
@@ -271,14 +273,14 @@ async fn relay(state: &Gateway, request: Request, base: Option<&Url>) -> Respons
             return failure(
                 StatusCode::GATEWAY_TIMEOUT,
                 "Upstream service timed out",
-                &error.to_string(),
+                "upstream request timed out",
             );
         }
-        Err(error) => {
+        Err(_) => {
             return failure(
                 StatusCode::BAD_GATEWAY,
                 "Upstream service is unavailable",
-                &error.to_string(),
+                "upstream request failed",
             );
         }
     };
@@ -296,7 +298,7 @@ async fn relay(state: &Gateway, request: Request, base: Option<&Url>) -> Respons
                 return failure(
                     StatusCode::GATEWAY_TIMEOUT,
                     "Upstream service timed out",
-                    &error.to_string(),
+                    "upstream response read timed out",
                 );
             }
             Ok(Some(_)) => {
@@ -306,11 +308,11 @@ async fn relay(state: &Gateway, request: Request, base: Option<&Url>) -> Respons
                     "upstream response exceeds the relay bound",
                 );
             }
-            Err(error) => {
+            Err(_) => {
                 return failure(
                     StatusCode::BAD_GATEWAY,
                     "Upstream service is unavailable",
-                    &error.to_string(),
+                    "upstream response read failed",
                 );
             }
         }

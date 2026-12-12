@@ -63,7 +63,7 @@ impl Limiter {
                 log::error(
                     "rate limiter Redis request failed",
                     &[
-                        ("error", log::Field::Str(&error)),
+                        ("error", log::Field::Str(error)),
                         ("key", log::Field::Str(&key_text)),
                         ("mode", log::Field::Str("fail-open")),
                     ],
@@ -94,7 +94,7 @@ impl Limiter {
         client: &redis::Client,
         key: &[u8],
         window: u64,
-    ) -> Result<String, String> {
+    ) -> Result<String, &'static str> {
         let mut slot = self.connection.lock().await;
         let mut connection = match slot.as_ref() {
             Some(connection) => connection.clone(),
@@ -105,7 +105,7 @@ impl Limiter {
                 let connection = client
                     .get_multiplexed_async_connection_with_config(&config)
                     .await
-                    .map_err(|e| e.to_string())?;
+                    .map_err(|_| "Redis connection setup failed")?;
                 slot.insert(connection).clone()
             }
         };
@@ -123,7 +123,8 @@ impl Limiter {
             // Reconnect on the next request instead of reusing a dead socket.
             *self.connection.lock().await = None;
         }
-        reply.map_err(|e| e.to_string())
+        // A Redis error can carry server-supplied text; keep it out of logs.
+        reply.map_err(|_| "Redis rate-limit command failed")
     }
 }
 
