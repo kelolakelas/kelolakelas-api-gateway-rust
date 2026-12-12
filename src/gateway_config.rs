@@ -1,4 +1,9 @@
-use std::{collections::HashMap, env, io, net::IpAddr, time::Duration};
+use std::{
+    collections::HashMap,
+    env, io,
+    net::{IpAddr, Ipv6Addr},
+    time::Duration,
+};
 
 use axum::http::HeaderName;
 use reqwest::Url;
@@ -6,9 +11,16 @@ use reqwest::Url;
 pub struct Config {
     pub port: u16,
     pub origin: Option<String>,
+    /// HMAC key for gateway JWT verification, used byte-for-byte like Go.
+    pub jwt_secret: String,
+    /// Identity base exactly as configured: Go concatenates the session-check
+    /// path onto the configured string rather than onto a normalized URL.
+    pub identity_base: String,
     pub peers: [Peer; 3],
     pub chat: Option<Peer>,
     pub redis: Option<redis::Client>,
+    pub rate: RateLimits,
+    pub trust: Option<ClientIpTrust>,
     pub upstream_timeout: Duration,
     pub max_body_bytes: usize,
     pub read_header_timeout: Duration,
@@ -21,6 +33,63 @@ pub struct Config {
 pub struct Peer {
     pub name: &'static str,
     pub url: Option<Url>,
+}
+
+/// Fixed-window limits after Go's defaulting (non-positive means default).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RateLimits {
+    pub window: u64,
+    pub public: u64,
+    pub protected: u64,
+    pub login: u64,
+    pub register: u64,
+    pub webhook: u64,
+    pub webhook_window: u64,
+}
+
+impl RateLimits {
+    /// Limit and window for a decoded request path, mirroring Go `limitFor`.
+    pub fn limit_for(&self, path: &str) -> (u64, u64) {
+        match path {
+            "/api/v1/auth/login"
+            | "/api/v1/auth/password-reset/request"
+            | "/api/v1/auth/password-reset/confirm" => (self.login, self.window),
+            "/api/v1/auth/register" => (self.register, self.window),
+            "/api/v1/billing/webhooks/duitku" => (self.webhook, self.webhook_window),
+            "/api/v1/tenants/register"
+            | "/api/v1/invitations/verify"
+            | "/api/v1/invitations/register" => (self.public, self.window),
+            _ => (self.protected, self.window),
+        }
+    }
+}
+
+/// Proxies allowed to name the client in `header` (Gin ClientIP semantics).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ClientIpTrust {
+    proxies: Vec<ProxyNetwork>,
+    pub header: HeaderName,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ProxyNetwork {
+    V4 { network: u32, mask: u32 },
+    V6 { network: u128, mask: u128 },
+}
+
+impl ClientIpTrust {
+    pub fn trusts(&self, ip: IpAddr) -> bool {
+        let ip = ip.to_canonical();
+        self.proxies.iter().any(|&net| match (net, ip) {
+            (ProxyNetwork::V4 { network, mask }, IpAddr::V4(addr)) => {
+                u32::from(addr) & mask == network
+            }
+            (ProxyNetwork::V6 { network, mask }, IpAddr::V6(addr)) => {
+                u128::from(addr) & mask == network
+            }
+            _ => false,
+        })
+    }
 }
 
 impl Config {
@@ -85,24 +154,24 @@ impl Config {
             );
         }
 
-        validate_trust(
+        let trust = parse_trust(
             &value("TRUSTED_PROXY_CIDRS"),
             &value("TRUSTED_CLIENT_IP_HEADER"),
         )?;
-        // The limiter is not mounted on the owned routes. Still reject malformed
-        // values at startup rather than silently accepting invalid configuration.
-        for (key, fallback) in [
-            ("RATE_LIMIT_REQUESTS", 60),
-            ("RATE_LIMIT_WINDOW_SECONDS", 60),
-            ("RATE_LIMIT_PUBLIC_REQUESTS", 60),
-            ("RATE_LIMIT_PROTECTED_REQUESTS", 120),
-            ("RATE_LIMIT_LOGIN_REQUESTS", 5),
-            ("RATE_LIMIT_REGISTER_REQUESTS", 10),
-            ("RATE_LIMIT_WEBHOOK_REQUESTS", 120),
-            ("RATE_LIMIT_WEBHOOK_WINDOW_SECONDS", 60),
-        ] {
-            integer(key, fallback)?;
-        }
+        // Go applies these defaults in config and again in the middleware:
+        // a non-positive value always falls back, PUBLIC to REQUESTS and the
+        // webhook window to the general window.
+        let requests = integer("RATE_LIMIT_REQUESTS", 60)?;
+        let window = integer("RATE_LIMIT_WINDOW_SECONDS", 60)?;
+        let rate = RateLimits {
+            window: window as u64,
+            public: integer("RATE_LIMIT_PUBLIC_REQUESTS", requests)? as u64,
+            protected: integer("RATE_LIMIT_PROTECTED_REQUESTS", 120)? as u64,
+            login: integer("RATE_LIMIT_LOGIN_REQUESTS", 5)? as u64,
+            register: integer("RATE_LIMIT_REGISTER_REQUESTS", 10)? as u64,
+            webhook: integer("RATE_LIMIT_WEBHOOK_REQUESTS", 120)? as u64,
+            webhook_window: integer("RATE_LIMIT_WEBHOOK_WINDOW_SECONDS", window)? as u64,
+        };
 
         let redis_tls = match value("REDIS_TLS").as_str() {
             "1" | "t" | "T" | "true" | "TRUE" | "True" => true,
@@ -153,7 +222,11 @@ impl Config {
         Ok(Self {
             port,
             origin,
+            jwt_secret: value("JWT_SECRET"),
+            identity_base: default("IDENTITY_SERVICE_URL", "http://localhost:8080"),
             redis,
+            rate,
+            trust,
             upstream_timeout,
             max_body_bytes,
             read_header_timeout,
@@ -208,9 +281,12 @@ fn app_origin(raw: &str) -> Result<Option<String>, String> {
     Ok(Some(format!("{}://{authority}", url.scheme())))
 }
 
-fn validate_trust(raw_cidrs: &str, raw_header: &str) -> Result<(), String> {
+pub(crate) fn parse_trust(
+    raw_cidrs: &str,
+    raw_header: &str,
+) -> Result<Option<ClientIpTrust>, String> {
     let header = raw_header.trim();
-    let mut count = 0;
+    let mut proxies = Vec::new();
     for entry in raw_cidrs
         .split(',')
         .map(str::trim)
@@ -222,29 +298,65 @@ fn validate_trust(raw_cidrs: &str, raw_header: &str) -> Result<(), String> {
         let invalid = || {
             format!("TRUSTED_PROXY_CIDRS entry {entry:?} is not a valid IP address or CIDR range")
         };
-        let addr: IpAddr = ip.parse().map_err(|_| invalid())?;
-        if let Some(bits) = bits {
-            let limit = if addr.is_ipv4() { 32 } else { 128 };
-            let bits = bits
-                .parse::<u8>()
-                .ok()
-                .filter(|&bits| bits <= limit)
-                .ok_or_else(invalid)?;
-            if bits == 0 {
-                return Err(format!(
-                    "TRUSTED_PROXY_CIDRS entry {entry:?} trusts every address"
-                ));
-            }
+        let mut addr: IpAddr = ip.parse().map_err(|_| invalid())?;
+        // Go unmaps a bare host before choosing its width, but keeps the
+        // original family of a CIDR until after masking off its host bits.
+        if bits.is_none() {
+            addr = addr.to_canonical();
         }
-        count += 1;
+        let limit = if addr.is_ipv4() { 32 } else { 128 };
+        let bits = match bits {
+            Some(bits) => {
+                if !bits.bytes().all(|b| b.is_ascii_digit())
+                    || (bits.len() > 1 && bits.starts_with('0'))
+                {
+                    return Err(invalid());
+                }
+                bits.parse::<u8>()
+                    .ok()
+                    .filter(|&bits| bits <= limit)
+                    .ok_or_else(invalid)?
+            }
+            None => limit,
+        };
+        if bits == 0 {
+            return Err(format!(
+                "TRUSTED_PROXY_CIDRS entry {entry:?} trusts every address"
+            ));
+        }
+        let net = match addr {
+            IpAddr::V4(addr) => {
+                let mask = u32::MAX << (32 - bits);
+                ProxyNetwork::V4 {
+                    network: u32::from(addr) & mask,
+                    mask,
+                }
+            }
+            IpAddr::V6(addr) => {
+                let mask = u128::MAX << (128 - bits);
+                let network = u128::from(addr) & mask;
+                // net.IPNet.Contains unmaps only the masked network and
+                // uses the final four mask bytes for an IPv4-mapped network.
+                match Ipv6Addr::from(network).to_ipv4_mapped() {
+                    Some(addr) => ProxyNetwork::V4 {
+                        network: u32::from(addr),
+                        mask: mask as u32,
+                    },
+                    None => ProxyNetwork::V6 { network, mask },
+                }
+            }
+        };
+        proxies.push(net);
     }
-    if (count == 0) != header.is_empty() {
+    if proxies.is_empty() != header.is_empty() {
         return Err("TRUSTED_PROXY_CIDRS and TRUSTED_CLIENT_IP_HEADER must be set together".into());
     }
-    if !header.is_empty() && HeaderName::from_bytes(header.as_bytes()).is_err() {
-        return Err("TRUSTED_CLIENT_IP_HEADER is not a valid HTTP header name".into());
+    if header.is_empty() {
+        return Ok(None);
     }
-    Ok(())
+    let header = HeaderName::from_bytes(header.as_bytes())
+        .map_err(|_| "TRUSTED_CLIENT_IP_HEADER is not a valid HTTP header name")?;
+    Ok(Some(ClientIpTrust { proxies, header }))
 }
 
 #[cfg(test)]
@@ -278,6 +390,56 @@ mod tests {
         assert_eq!(config.max_body_bytes, 1 << 20);
     }
 
+    fn client_ip_trust(cidr: &str) -> ClientIpTrust {
+        fixture(&[
+            ("TRUSTED_PROXY_CIDRS", cidr),
+            ("TRUSTED_CLIENT_IP_HEADER", "X-Real-IP"),
+        ])
+        .unwrap()
+        .trust
+        .unwrap()
+    }
+
+    #[test]
+    fn trusted_proxy_ranges_mask_host_bits_and_keep_families_separate() {
+        let ipv4 = client_ip_trust("192.0.2.200/25");
+        assert!(ipv4.trusts("192.0.2.128".parse().unwrap()));
+        assert!(ipv4.trusts("::ffff:192.0.2.255".parse().unwrap()));
+        assert!(!ipv4.trusts("192.0.2.127".parse().unwrap()));
+        assert!(!ipv4.trusts("::192.0.2.200".parse().unwrap()));
+
+        let ipv6 = client_ip_trust("2001:db8:0:0:d123::1/65");
+        assert!(ipv6.trusts("2001:db8:0:0:8000::".parse().unwrap()));
+        assert!(!ipv6.trusts("2001:db8:0:0:7fff::".parse().unwrap()));
+        assert!(!ipv6.trusts("192.0.2.200".parse().unwrap()));
+    }
+
+    #[test]
+    fn mapped_proxy_entries_use_the_mask_of_the_normalized_family() {
+        let host = client_ip_trust("192.0.2.200");
+        assert_eq!(client_ip_trust("::ffff:192.0.2.200"), host);
+        assert_eq!(client_ip_trust("::ffff:c000:2c8/128"), host);
+        assert_eq!(
+            client_ip_trust("::ffff:192.0.2.200/121"),
+            client_ip_trust("192.0.2.128/25"),
+        );
+
+        // /96 retains the mapped marker; /95 masks it away. The latter
+        // must stay IPv6 rather than becoming an IPv4 trust range.
+        assert_eq!(
+            client_ip_trust("::ffff:192.0.2.200/96").proxies,
+            [ProxyNetwork::V4 {
+                network: 0,
+                mask: 0,
+            }],
+        );
+        let ipv6 = client_ip_trust("::ffff:192.0.2.200/95");
+        assert_eq!(ipv6, client_ip_trust("::fffe:0:0/95"));
+        assert!(ipv6.trusts("::fffe:0:1".parse().unwrap()));
+        assert!(!ipv6.trusts("192.0.2.200".parse().unwrap()));
+        assert!(!ipv6.trusts("::ffff:192.0.2.200".parse().unwrap()));
+    }
+
     #[test]
     fn rejects_invalid_configuration() {
         for (key, value) in [
@@ -291,10 +453,25 @@ mod tests {
             ("SERVER_WRITE_TIMEOUT_SECONDS", "30"),
             ("SERVER_SHUTDOWN_TIMEOUT_SECONDS", "9223372037"),
             ("TRUSTED_CLIENT_IP_HEADER", "X-Real-IP"),
-            ("TRUSTED_PROXY_CIDRS", "::/0"),
-            ("TRUSTED_PROXY_CIDRS", "2001:db8::1/129"),
         ] {
             assert!(fixture(&[(key, value)]).is_err(), "accepted {key}={value}");
+        }
+        for cidr in [
+            "0.0.0.0/0",
+            "::/0",
+            "192.0.2.200/33",
+            "2001:db8::1/129",
+            "192.0.2.200/+24",
+            "192.0.2.200/024",
+        ] {
+            assert!(
+                fixture(&[
+                    ("TRUSTED_PROXY_CIDRS", cidr),
+                    ("TRUSTED_CLIENT_IP_HEADER", "X-Real-IP"),
+                ])
+                .is_err(),
+                "accepted {cidr}",
+            );
         }
     }
 }

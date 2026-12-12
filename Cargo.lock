@@ -684,6 +684,7 @@ dependencies = [
  "prost-types",
  "redis",
  "reqwest",
+ "ring",
  "serde",
  "serde_json",
  "tokio",

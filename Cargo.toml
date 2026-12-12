@@ -29,6 +29,7 @@ hyper-util = { version = "0.1", features = ["tokio", "service"] }
 percent-encoding = "2"
 bytes = "1"
 futures-util = { version = "0.3", default-features = false }
+ring = "0.17"
 
 [dev-dependencies]
 uuid = { version = "1", features = ["v4", "serde"] }
