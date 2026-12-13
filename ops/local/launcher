@@ -5,6 +5,12 @@ fail() { printf '%s\n' "$*" >&2; exit 1; }
 [ "$#" = 5 ] || fail 'usage: launcher --abi kelolakelas.local-fixture/v1 <operation> --issue <issue>'
 [ "$1" = --abi ] && [ "$2" = kelolakelas.local-fixture/v1 ] && [ "$4" = --issue ] || fail 'unsupported ABI or issue'
 operation=$3
+# --- KEL-236 integration gate inputs (sandbox-only; input-only) ---
+if [ "$operation" = integration-inputs ]; then
+    [ "$5" = 236 ] || fail 'integration-inputs is declared only for 236'
+    printf '%s\n' '{"version":"kel.leaf-inputs/v1","issue":"KEL-236","binary":"kel-gateway","contracts":["gateway.integration.drain-active-http","gateway.integration.drain-active-ws","gateway.integration.timeout-active","gateway.integration.nextjs-roundtrip","gateway.integration.config-limits","gateway.integration.coverage-audit"]}'
+    exit 0
+fi
 if [ "$operation" = leaf-inputs ]; then
     case "$5" in
     245)

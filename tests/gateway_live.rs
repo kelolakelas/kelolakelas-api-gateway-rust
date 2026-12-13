@@ -540,6 +540,60 @@ async fn api_relay_failure_logs_omit_query_and_keep_access_correlation() {
     }
 }
 
+/// Go's server read deadline cancels the request context, which
+/// `classifyProxyError` reports as 502; only the exchange deadline is a 504.
+#[tokio::test]
+async fn stalled_client_body_is_502_but_exchange_deadline_stays_504() {
+    const HEAD: &[u8] =
+        b"POST /api/v1/auth/register HTTP/1.1\r\nHost: local\r\nContent-Length: 9\r\n\r\n{";
+    // (server read timeout, upstream timeout, status, message)
+    let cases = [
+        ("1", "3", 502, "Upstream service is unavailable"),
+        ("3", "1", 504, "Upstream service timed out"),
+    ];
+    for (read, upstream_timeout, status, message) in cases {
+        let peer = listener().await;
+        let f = Fixture::new(peer.local_addr().unwrap()).await;
+        // The upstream accepts and keeps the exchange open without answering.
+        let upstream = tokio::spawn(async move {
+            let (stream, _) = peer.accept().await.unwrap();
+            let mut stream = BufReader::new(stream);
+            let mut line = String::new();
+            stream.read_line(&mut line).await.unwrap();
+            assert_eq!(line, "POST /api/v1/auth/register HTTP/1.1\r\n");
+            let mut rest = Vec::new();
+            let _ = stream.read_to_end(&mut rest).await;
+        });
+        let mut child = f
+            .command()
+            .env("SERVER_READ_TIMEOUT_SECONDS", read)
+            .env("PROXY_UPSTREAM_TIMEOUT_SECONDS", upstream_timeout)
+            .spawn()
+            .unwrap();
+        f.listening().await;
+        let mut caller = TcpStream::connect(f.gateway).await.unwrap();
+        caller.write_all(HEAD).await.unwrap();
+        let mut reply = Vec::new();
+        timeout(Duration::from_secs(5), caller.read_to_end(&mut reply))
+            .await
+            .expect("gateway answered within the bound")
+            .unwrap();
+        let reply = String::from_utf8(reply).unwrap();
+        assert!(
+            reply.starts_with(&format!("HTTP/1.1 {status} ")),
+            "read={read} upstream={upstream_timeout}: {reply}"
+        );
+        let body = reply.split("\r\n\r\n").nth(1).unwrap();
+        assert_eq!(
+            serde_json::from_str::<serde_json::Value>(body).unwrap(),
+            serde_json::json!({"status":"error", "message":message, "data":null}),
+        );
+        signal(&mut child).await;
+        assert!(exit(&mut child).await.success());
+        upstream.abort();
+    }
+}
+
 #[tokio::test]
 async fn startup_rejects_config_and_occupied_listener() {
     // Occupy the port exactly as the gateway binds it (wildcard). Tokio sets

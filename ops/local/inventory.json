@@ -3001,6 +3001,38 @@
     }
   ],
   "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+  "integrationContracts": [
+    {
+      "id": "gateway.integration.drain-active-http",
+      "issue": "KEL-236",
+      "owner": "api-gateway-rust"
+    },
+    {
+      "id": "gateway.integration.drain-active-ws",
+      "issue": "KEL-236",
+      "owner": "api-gateway-rust"
+    },
+    {
+      "id": "gateway.integration.timeout-active",
+      "issue": "KEL-236",
+      "owner": "api-gateway-rust"
+    },
+    {
+      "id": "gateway.integration.nextjs-roundtrip",
+      "issue": "KEL-236",
+      "owner": "api-gateway-rust"
+    },
+    {
+      "id": "gateway.integration.config-limits",
+      "issue": "KEL-236",
+      "owner": "api-gateway-rust"
+    },
+    {
+      "id": "gateway.integration.coverage-audit",
+      "issue": "KEL-236",
+      "owner": "api-gateway-rust"
+    }
+  ],
   "middlewareContracts": [
     {
       "id": "gateway.middleware.scope.public",

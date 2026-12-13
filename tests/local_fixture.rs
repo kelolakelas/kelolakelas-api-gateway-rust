@@ -116,6 +116,47 @@ fn launcher_249_declares_only_the_input_only_proto_operation() {
     );
 }
 
+#[test]
+fn launcher_236_integration_inputs_match_inventory() {
+    // Static text check only: never execute the candidate launcher on host.
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let launcher = fs::read_to_string(root.join("ops/local/launcher")).unwrap();
+    let inventory: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(root.join("ops/local/inventory.json")).unwrap())
+            .unwrap();
+    let ids = [
+        "drain-active-http",
+        "drain-active-ws",
+        "timeout-active",
+        "nextjs-roundtrip",
+        "config-limits",
+        "coverage-audit",
+    ]
+    .map(|name| format!("gateway.integration.{name}"));
+    let record = serde_json::json!({
+        "version": "kel.leaf-inputs/v1", "issue": "KEL-236",
+        "binary": "kel-gateway", "contracts": ids,
+    });
+    let printed = launcher
+        .lines()
+        .find(|line| line.contains(r#""issue":"KEL-236""#))
+        .and_then(|line| line.split('\'').nth(3))
+        .expect("integration-inputs record");
+    assert_eq!(
+        serde_json::from_str::<serde_json::Value>(printed).unwrap(),
+        record
+    );
+    assert!(launcher.contains("if [ \"$operation\" = integration-inputs ]; then"));
+    let rows = inventory["integrationContracts"].as_array().unwrap();
+    assert_eq!(rows.len(), ids.len());
+    for (row, id) in rows.iter().zip(&ids) {
+        assert_eq!(
+            row,
+            &serde_json::json!({"id": id, "issue": "KEL-236", "owner": "api-gateway-rust"})
+        );
+    }
+}
+
 #[cfg(unix)]
 #[test]
 fn launcher_is_executable_and_not_a_symlink() {
