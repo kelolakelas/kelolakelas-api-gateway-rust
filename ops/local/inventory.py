@@ -15,6 +15,10 @@ from pathlib import Path
 MIDDLEWARE = ('scope.public', 'scope.platform', 'scope.parent', 'scope.member', 'scope.credential-only',
               'identity.session', 'redis.fixed-window', 'redis.unavailable', 'cors.request-id',
               'proxy.client-ip', 'logs.sanitization')
+PROXY = ('forward.request', 'forward.authority', 'forward.metadata', 'forward.hop-headers',
+         'forward.swagger', 'forward.response', 'stream.incremental', 'limit.content-length',
+         'limit.chunked', 'error.upstream-down', 'deadline.headers', 'deadline.body',
+         'cancel.caller', 'mutation.no-retry', 'callback.raw-bytes')
 
 
 def generate(repo, revision):
@@ -57,6 +61,8 @@ def generate(repo, revision):
             # collector requires exactly these rows and no other fields.
             'middlewareContracts': [{'id': 'gateway.middleware.' + name, 'owner': 'api-gateway-rust',
                                      'issue': 'KEL-248'} for name in MIDDLEWARE],
+            'proxyContracts': [{'id': 'gateway.proxy.' + name, 'owner': 'api-gateway-rust',
+                                'issue': 'KEL-250'} for name in PROXY],
             'configuration': {'source': config_path, 'keys': keys},
             'runtime': {'source': 'cmd/server/main.go', 'workers': [], 'migrations': [],
                         'cli': ['server'], 'dependencies': ['identity', 'academic', 'billing', 'chat', 'redis'],

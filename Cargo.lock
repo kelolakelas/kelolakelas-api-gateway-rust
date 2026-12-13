@@ -676,8 +676,10 @@ dependencies = [
  "flate2",
  "futures-util",
  "getrandom 0.4.4",
+ "http-body-util",
  "httpdate",
  "hyper",
+ "hyper-rustls",
  "hyper-util",
  "percent-encoding",
  "prost",
@@ -691,6 +693,7 @@ dependencies = [
  "tonic",
  "tonic-health",
  "tonic-prost",
+ "url",
  "uuid",
 ]
 

@@ -3046,6 +3046,83 @@
       "owner": "api-gateway-rust"
     }
   ],
+  "proxyContracts": [
+    {
+      "id": "gateway.proxy.forward.request",
+      "issue": "KEL-250",
+      "owner": "api-gateway-rust"
+    },
+    {
+      "id": "gateway.proxy.forward.authority",
+      "issue": "KEL-250",
+      "owner": "api-gateway-rust"
+    },
+    {
+      "id": "gateway.proxy.forward.metadata",
+      "issue": "KEL-250",
+      "owner": "api-gateway-rust"
+    },
+    {
+      "id": "gateway.proxy.forward.hop-headers",
+      "issue": "KEL-250",
+      "owner": "api-gateway-rust"
+    },
+    {
+      "id": "gateway.proxy.forward.swagger",
+      "issue": "KEL-250",
+      "owner": "api-gateway-rust"
+    },
+    {
+      "id": "gateway.proxy.forward.response",
+      "issue": "KEL-250",
+      "owner": "api-gateway-rust"
+    },
+    {
+      "id": "gateway.proxy.stream.incremental",
+      "issue": "KEL-250",
+      "owner": "api-gateway-rust"
+    },
+    {
+      "id": "gateway.proxy.limit.content-length",
+      "issue": "KEL-250",
+      "owner": "api-gateway-rust"
+    },
+    {
+      "id": "gateway.proxy.limit.chunked",
+      "issue": "KEL-250",
+      "owner": "api-gateway-rust"
+    },
+    {
+      "id": "gateway.proxy.error.upstream-down",
+      "issue": "KEL-250",
+      "owner": "api-gateway-rust"
+    },
+    {
+      "id": "gateway.proxy.deadline.headers",
+      "issue": "KEL-250",
+      "owner": "api-gateway-rust"
+    },
+    {
+      "id": "gateway.proxy.deadline.body",
+      "issue": "KEL-250",
+      "owner": "api-gateway-rust"
+    },
+    {
+      "id": "gateway.proxy.cancel.caller",
+      "issue": "KEL-250",
+      "owner": "api-gateway-rust"
+    },
+    {
+      "id": "gateway.proxy.mutation.no-retry",
+      "issue": "KEL-250",
+      "owner": "api-gateway-rust"
+    },
+    {
+      "id": "gateway.proxy.callback.raw-bytes",
+      "issue": "KEL-250",
+      "owner": "api-gateway-rust"
+    }
+  ],
   "runtime": {
     "cli": [
       "server"

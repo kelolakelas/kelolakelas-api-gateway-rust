@@ -25,7 +25,10 @@ flate2 = "1"
 getrandom = "0.4"
 httpdate = "1"
 hyper = { version = "1", features = ["http1", "server"] }
-hyper-util = { version = "0.1", features = ["tokio", "service"] }
+hyper-util = { version = "0.1", features = ["client-legacy", "http1", "http2", "tokio", "service"] }
+hyper-rustls = { version = "0.27", default-features = false, features = ["http1", "http2", "native-tokio", "ring", "tls12"] }
+http-body-util = "0.1"
+url = "2"
 percent-encoding = "2"
 bytes = "1"
 futures-util = { version = "0.3", default-features = false }
