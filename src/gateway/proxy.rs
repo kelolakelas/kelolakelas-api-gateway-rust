@@ -1,140 +1,380 @@
-use std::sync::Arc;
+use std::{
+    future::Future,
+    io::{self, Write},
+    pin::Pin,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
+    task::{Context, Poll},
+    time::Duration,
+};
 
 use axum::{
-    body::to_bytes,
+    body::Body,
     extract::{Request, State},
-    http::{HeaderValue, StatusCode, header},
+    http::{HeaderValue, Method, StatusCode, Uri, header},
     response::Response,
 };
+use bytes::Bytes;
+use flate2::write::MultiGzDecoder;
+use futures_util::stream;
+use http_body_util::{BodyExt, LengthLimitError, Limited};
+use hyper::body::{Body as HttpBody, Frame, Incoming, SizeHint};
+use hyper_rustls::{HttpsConnector, HttpsConnectorBuilder};
+use hyper_util::{
+    client::legacy::{Client, connect::HttpConnector},
+    rt::{TokioExecutor, TokioTimer},
+};
 use percent_encoding::percent_decode_str;
-use reqwest::Url;
+use tokio::time::{Instant, timeout_at};
+use url::{Position, Url};
 
-use super::{Gateway, SocketPeer, Target, body, not_found, strip_hop_headers};
+use super::{Gateway, SocketPeer, TOO_LARGE, Target, body, log, not_found, strip_hop_headers};
 
-const TOO_LARGE: &str = "Request body exceeds the configured limit";
+type Pool = Client<HttpsConnector<HttpConnector>, Body>;
 
-pub(super) async fn serve(State(state): State<Arc<Gateway>>, request: Request) -> Response {
-    let mut target = None;
-    let mut response = relay(&state, request, &mut target).await;
-    // Go records the target (the upstream host) once the body limit passed;
-    // the access log and the header merge both depend on it.
-    if let Some(target) = target {
-        response.extensions_mut().insert(Target(target));
+pub(super) struct Transport(Pool);
+
+impl Transport {
+    pub(super) fn new() -> io::Result<Self> {
+        let connector = HttpsConnectorBuilder::new()
+            .with_native_roots()?
+            .https_or_http()
+            .enable_http1()
+            .enable_http2()
+            .build();
+        Ok(Self(
+            Client::builder(TokioExecutor::new())
+                .pool_timer(TokioTimer::new())
+                .pool_idle_timeout(Duration::from_secs(90))
+                .retry_canceled_requests(false)
+                .build(connector),
+        ))
     }
-    response
 }
 
-async fn relay(state: &Gateway, request: Request, mark: &mut Option<String>) -> Response {
-    let path = request.uri().path();
+pub(super) async fn serve(State(state): State<Arc<Gateway>>, request: Request) -> Response {
     let Some((index, suffix)) = [("/identity", 0), ("/academic", 1), ("/billing", 2)]
         .into_iter()
-        .find_map(|(prefix, i)| path.strip_prefix(prefix).map(|s| (i, s)))
+        .find_map(|(prefix, i)| request.uri().path().strip_prefix(prefix).map(|s| (i, s)))
     else {
         return not_found(request).await;
     };
     if !safe_swagger_path(suffix) {
         return not_found(request).await;
     }
-    let Some(target) = &state.cfg.peers[index].url else {
-        return envelope(StatusCode::BAD_GATEWAY, "Upstream service is unavailable");
+    let base = state.cfg.peers[index].url.as_ref();
+    let target = base.map_or("", |url| &url[Position::BeforeHost..Position::AfterPort]);
+    let path = suffix.to_owned();
+    forward(&state, request, base, target, Some(&path)).await
+}
+
+pub(super) async fn forward(
+    state: &Gateway,
+    request: Request,
+    base: Option<&Url>,
+    target: &str,
+    swagger_path: Option<&str>,
+) -> Response {
+    let limit = state.cfg.max_body_bytes;
+    if request
+        .headers()
+        .get(header::CONTENT_LENGTH)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.parse::<u64>().ok())
+        .is_some_and(|n| n > limit as u64)
+    {
+        return envelope(StatusCode::PAYLOAD_TOO_LARGE, TOO_LARGE);
+    }
+    let target = Target(target.to_owned());
+    let mut response = exchange(state, request, base, swagger_path).await;
+    response.extensions_mut().insert(target);
+    response
+}
+
+async fn exchange(
+    state: &Gateway,
+    request: Request,
+    base: Option<&Url>,
+    swagger_path: Option<&str>,
+) -> Response {
+    let start = Instant::now();
+    let deadline = start + state.cfg.upstream_timeout;
+    let request_id = request
+        .headers()
+        .get(super::REQUEST_ID)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or_default()
+        .to_owned();
+    let method = request.method().clone();
+    let path = request.uri().path();
+    let log_path = percent_decode_str(path).decode_utf8_lossy().into_owned();
+    let failure = |status: StatusCode, message: &str, reason: &'static str| {
+        log::error(
+            "gateway proxy request failed",
+            &[
+                ("request_id", log::Field::Str(&request_id)),
+                ("method", log::Field::Str(method.as_str())),
+                ("path", log::Field::Str(&log_path)),
+                ("status", log::Field::Int(i64::from(status.as_u16()))),
+                ("error", log::Field::Str(reason)),
+            ],
+        );
+        envelope(status, message)
     };
-    let mut url = target.clone();
-    // Keep the configured authority and base path. An absolute URL, dot
-    // segment or encoded path separator from a caller cannot reach another
-    // upstream route. Redirects are returned to the client, never followed.
-    url.set_path(&format!("{}{suffix}", target.path().trim_end_matches('/')));
-    url.set_query(merge_query(target, request.uri().query()).as_deref());
+    let unavailable = |reason| {
+        failure(
+            StatusCode::BAD_GATEWAY,
+            "Upstream service is unavailable",
+            reason,
+        )
+    };
+    let timed_out = || {
+        failure(
+            StatusCode::GATEWAY_TIMEOUT,
+            "Upstream service timed out",
+            "upstream request timed out",
+        )
+    };
+    let Some(uri) = base
+        .and_then(|base| upstream_uri(base, swagger_path.unwrap_or(path), request.uri().query()))
+    else {
+        return unavailable("upstream URL is not configured or invalid");
+    };
     let (parts, request_body) = request.into_parts();
     let mut headers = parts.headers;
     strip_hop_headers(&mut headers);
-    for name in [
-        "host",
-        "forwarded",
-        "x-forwarded-for",
-        "x-forwarded-host",
-        "x-forwarded-proto",
-        "x-forwarded-prefix",
-        "authorization",
-        "cookie",
-    ] {
-        headers.remove(name);
+    headers.remove(header::HOST);
+    if swagger_path.is_some() {
+        for name in [
+            "forwarded",
+            "x-forwarded-for",
+            "x-forwarded-host",
+            "x-forwarded-proto",
+            "x-forwarded-prefix",
+            "authorization",
+            "cookie",
+        ] {
+            headers.remove(name);
+        }
     }
     if let Some(peer) = parts.extensions.get::<SocketPeer>() {
-        headers.insert(
-            "x-forwarded-for",
-            HeaderValue::from_str(&peer.0.to_string()).expect("socket IP"),
-        );
+        let mut chain = headers
+            .get_all("x-forwarded-for")
+            .iter()
+            .map(|v| String::from_utf8_lossy(v.as_bytes()))
+            .collect::<Vec<_>>()
+            .join(", ");
+        if !chain.is_empty() {
+            chain.push_str(", ");
+        }
+        chain.push_str(&peer.0.to_canonical().to_string());
+        if let Ok(value) = HeaderValue::from_str(&chain) {
+            headers.insert("x-forwarded-for", value);
+        }
     }
-    if !headers.contains_key(header::USER_AGENT) {
-        headers.insert(header::USER_AGENT, HeaderValue::from_static(""));
+    // Go asks for gzip only when the caller did not choose an encoding and
+    // this is not a range or HEAD request. Only that implicit gzip is decoded.
+    let implicit_gzip = headers
+        .get(header::ACCEPT_ENCODING)
+        .is_none_or(HeaderValue::is_empty)
+        && headers.get(header::RANGE).is_none_or(HeaderValue::is_empty)
+        && method != Method::HEAD;
+    if implicit_gzip {
+        headers.insert(header::ACCEPT_ENCODING, HeaderValue::from_static("gzip"));
     }
-    let limit = state.cfg.max_body_bytes;
-    let has_body = headers
-        .get(header::CONTENT_LENGTH)
-        .and_then(|v| v.to_str().ok())
-        .and_then(|s| s.parse::<usize>().ok())
-        .unwrap_or_default();
-    if has_body > limit {
-        return envelope(StatusCode::PAYLOAD_TOO_LARGE, TOO_LARGE);
-    }
-    *mark = Some(target.host_str().unwrap_or_default().to_owned());
-    let start = tokio::time::Instant::now();
-    let deadline = start + state.cfg.upstream_timeout;
+
+    let exceeded = Arc::new(AtomicBool::new(false));
     let read_deadline = parts
         .extensions
         .get::<crate::gateway_server::ReadTimeout>()
         .map_or(deadline, |timeout| deadline.min(start + timeout.0));
-    let data = match tokio::time::timeout_at(read_deadline, to_bytes(request_body, limit)).await {
-        Ok(Ok(data)) => data,
-        Ok(Err(_)) => return envelope(StatusCode::PAYLOAD_TOO_LARGE, TOO_LARGE),
-        Err(_) => return envelope(StatusCode::GATEWAY_TIMEOUT, "Upstream service timed out"),
+    let read_timeout = Arc::new(AtomicBool::new(false));
+    let upload = Upload {
+        body: Limited::new(request_body, state.cfg.max_body_bytes),
+        deadline: Box::pin(tokio::time::sleep_until(read_deadline)),
+        timed_out: Arc::clone(&read_timeout),
+        exceeded: Arc::clone(&exceeded),
     };
-    let mut upstream = state
-        .http
-        .get(url)
-        .headers(headers)
-        .timeout(deadline.saturating_duration_since(tokio::time::Instant::now()));
-    if !data.is_empty() {
-        upstream = upstream.body(data);
+    let mut upstream = Request::new(Body::new(upload));
+    *upstream.method_mut() = parts.method;
+    *upstream.uri_mut() = uri;
+    *upstream.headers_mut() = headers;
+    let reply = timeout_at(deadline, state.proxy.0.request(upstream)).await;
+    // Hyper can observe an upstream close near the same time as the body
+    // error. Classify an observed breach before any pre-commit response.
+    if exceeded.load(Ordering::Acquire) {
+        let mut response = failure(
+            StatusCode::PAYLOAD_TOO_LARGE,
+            TOO_LARGE,
+            "request body limit",
+        );
+        response
+            .headers_mut()
+            .insert(header::CONNECTION, HeaderValue::from_static("close"));
+        return response;
     }
-    let reply = match upstream.send().await {
-        Ok(reply) => reply,
-        Err(err) if err.is_timeout() => {
-            return envelope(StatusCode::GATEWAY_TIMEOUT, "Upstream service timed out");
-        }
-        Err(_) => return envelope(StatusCode::BAD_GATEWAY, "Upstream service is unavailable"),
+    if read_timeout.load(Ordering::Acquire) {
+        return timed_out();
+    }
+    let reply = match reply {
+        Ok(Ok(reply)) => reply,
+        Ok(Err(_)) => return unavailable("upstream request failed"),
+        Err(_) => return timed_out(),
     };
-    let status = reply.status();
-    let mut hdrs = reply.headers().clone();
-    strip_hop_headers(&mut hdrs);
-    // Swagger is bounded, read-only documentation. Streaming for arbitrary
-    // gateway routes is owned by a later leaf.
-    let mut reply = reply;
-    let mut bytes = Vec::new();
-    const MAX_RESPONSE: usize = 16 * 1024 * 1024;
-    loop {
-        match reply.chunk().await {
-            Ok(Some(chunk)) if bytes.len() + chunk.len() <= MAX_RESPONSE => {
-                bytes.extend_from_slice(&chunk)
-            }
-            Ok(None) => break,
-            Err(err) if err.is_timeout() => {
-                return envelope(StatusCode::GATEWAY_TIMEOUT, "Upstream service timed out");
-            }
-            _ => return envelope(StatusCode::BAD_GATEWAY, "Upstream service is unavailable"),
-        }
+    let (parts, incoming) = reply.into_parts();
+    let mut headers = parts.headers;
+    strip_hop_headers(&mut headers);
+    let status = parts.status;
+    if status == StatusCode::SWITCHING_PROTOCOLS {
+        // This HTTP relay does not handle upgrades; that is a separate route.
+        return unavailable("unsupported upstream upgrade");
     }
-    // An unsized body keeps the upstream framing: Go's ReverseProxy relays a
-    // chunked reply chunked and copies an upstream Content-Length verbatim.
-    let unsized_body = axum::body::Body::from_stream(futures_util::stream::iter([Ok::<
-        _,
-        std::convert::Infallible,
-    >(
-        bytes::Bytes::from(bytes),
-    )]));
-    let mut response = body(status, None, unsized_body);
-    *response.headers_mut() = hdrs;
+    if status == StatusCode::NOT_MODIFIED {
+        headers.remove(header::CONTENT_TYPE);
+    }
+    let response_body = if status == StatusCode::NO_CONTENT || status == StatusCode::NOT_MODIFIED {
+        headers.remove(header::CONTENT_LENGTH);
+        Body::empty()
+    } else {
+        let decode = implicit_gzip
+            && headers
+                .get(header::CONTENT_ENCODING)
+                .is_some_and(|v| v.as_bytes().eq_ignore_ascii_case(b"gzip"));
+        if decode {
+            headers.remove(header::CONTENT_ENCODING);
+            headers.remove(header::CONTENT_LENGTH);
+        }
+        stream_response(
+            incoming,
+            deadline,
+            decode,
+            headers.contains_key(header::CONTENT_LENGTH),
+        )
+    };
+    let mut response = body(status, None, response_body);
+    *response.headers_mut() = headers;
     response
+}
+
+struct Upload {
+    body: Limited<Body>,
+    deadline: Pin<Box<tokio::time::Sleep>>,
+    timed_out: Arc<AtomicBool>,
+    exceeded: Arc<AtomicBool>,
+}
+
+impl HttpBody for Upload {
+    type Data = Bytes;
+    type Error = axum::BoxError;
+
+    fn poll_frame(
+        self: Pin<&mut Self>,
+        cx: &mut Context<'_>,
+    ) -> Poll<Option<Result<Frame<Bytes>, Self::Error>>> {
+        let this = self.get_mut();
+        if this.deadline.as_mut().poll(cx).is_ready() {
+            this.timed_out.store(true, Ordering::Release);
+            return Poll::Ready(Some(Err(io::Error::from(io::ErrorKind::TimedOut).into())));
+        }
+        loop {
+            match std::task::ready!(Pin::new(&mut this.body).poll_frame(cx)) {
+                Some(Ok(frame)) if frame.is_trailers() => continue,
+                Some(Err(error)) => {
+                    if error.is::<LengthLimitError>() {
+                        this.exceeded.store(true, Ordering::Release);
+                    }
+                    return Poll::Ready(Some(Err(error)));
+                }
+                frame => return Poll::Ready(frame),
+            }
+        }
+    }
+
+    fn is_end_stream(&self) -> bool {
+        self.body.is_end_stream()
+    }
+
+    fn size_hint(&self) -> SizeHint {
+        self.body.size_hint()
+    }
+}
+
+/// Own the upstream body in the downstream body: a caller disconnect drops it
+/// immediately. No detached producer, unbounded queue or complete CSV buffer.
+fn stream_response(
+    incoming: Incoming,
+    deadline: Instant,
+    decode: bool,
+    fixed_length: bool,
+) -> Body {
+    use hyper::body::Body as _;
+    if incoming.is_end_stream() {
+        return Body::empty();
+    }
+    let decoder = decode.then(|| MultiGzDecoder::new(Vec::new()));
+    Body::from_stream(stream::try_unfold(
+        (incoming, decoder, Bytes::new()),
+        move |(mut incoming, mut decoder, mut pending)| async move {
+            loop {
+                // Keep expansion bounded independently of hyper's input frame size.
+                if let Some(gzip) = decoder.as_mut()
+                    && !pending.is_empty()
+                {
+                    let piece = pending.split_to(pending.len().min(1024));
+                    gzip.write_all(&piece)?;
+                    let output = std::mem::take(gzip.get_mut());
+                    if !output.is_empty() {
+                        return Ok(Some((Bytes::from(output), (incoming, decoder, pending))));
+                    }
+                    continue;
+                }
+                match timeout_at(deadline, incoming.frame()).await {
+                    Ok(Some(Ok(frame))) => {
+                        if let Ok(data) = frame.into_data() {
+                            if decoder.is_some() {
+                                pending = data;
+                            } else {
+                                return Ok(Some((data, (incoming, decoder, pending))));
+                            }
+                        }
+                    }
+                    Ok(None) => {
+                        if let Some(decoder) = decoder {
+                            decoder.finish()?;
+                        }
+                        return Ok(None);
+                    }
+                    // Gin's recovery ends a committed chunked response without
+                    // changing its status. A fixed-length prefix stays incomplete.
+                    Ok(Some(Err(_))) | Err(_) if !fixed_length => return Ok(None),
+                    Ok(Some(Err(_))) | Err(_) => {
+                        return Err(io::Error::other("upstream response interrupted"));
+                    }
+                }
+            }
+        },
+    ))
+}
+
+fn upstream_uri(base: &Url, path: &str, query: Option<&str>) -> Option<Uri> {
+    let path = format!("{}{path}", base.path().trim_end_matches('/'));
+    let mut url = format!("{}{path}", &base[..Position::BeforePath]);
+    match (base.query().filter(|q| !q.is_empty()), query) {
+        (Some(base), Some(query)) if !query.is_empty() => {
+            url.push('?');
+            url.push_str(base);
+            url.push('&');
+            url.push_str(query);
+        }
+        (Some(query), _) | (None, Some(query)) => {
+            url.push('?');
+            url.push_str(query);
+        }
+        (None, None) => {}
+    }
+    url.parse().ok()
 }
 
 fn safe_swagger_path(path: &str) -> bool {
@@ -146,14 +386,7 @@ fn safe_swagger_path(path: &str) -> bool {
     })
 }
 
-pub(super) fn merge_query(target: &Url, query: Option<&str>) -> Option<String> {
-    match (target.query(), query) {
-        (Some(a), Some(b)) if !a.is_empty() && !b.is_empty() => Some(format!("{a}&{b}")),
-        (a, b) => b.filter(|v| !v.is_empty()).or(a).map(str::to_owned),
-    }
-}
-
-fn envelope(status: StatusCode, message: &str) -> Response {
+pub(super) fn envelope(status: StatusCode, message: &str) -> Response {
     super::json(
         status,
         serde_json::json!({"status":"error", "message":message, "data":null}),

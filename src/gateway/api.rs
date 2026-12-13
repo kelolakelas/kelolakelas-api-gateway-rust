@@ -1,15 +1,9 @@
-//! The `/api/v1` routes the auth leaf mounts: Go's protected-group guards
-//! (`AuthMiddlewareWithSessionCheck`, `RequirePlatform`, `RequireTenant`)
-//! in front of minimal single-host forwarding.
-//!
-//! Only the representative routes are mounted. The complete per-route
-//! upstream table, streaming and callbacks belong to a later leaf, so every
-//! other `/api` path still answers the router's 404 after the limiter.
+//! Explicit `/api/v1` proxy routes with Go's session, platform and tenant guards.
+//! Other leaves own their additional routes and WebSocket upgrades.
 
 use std::{sync::Arc, time::SystemTime};
 
 use axum::{
-    body::{Body, to_bytes},
     extract::Request,
     http::{HeaderMap, HeaderValue, Method, StatusCode, header},
     response::Response,
@@ -17,12 +11,12 @@ use axum::{
 use reqwest::Url;
 
 use super::{
-    Gateway, SocketPeer, Target, body, json, jwt, log, proxy::merge_query, strip_hop_headers,
+    Gateway, jwt,
+    proxy::{self, envelope},
 };
 
 const INTERNAL_SESSION_CHECK: &str = "/api/v1/internal/session/check";
 const ZERO_TENANT: &str = "00000000-0000-0000-0000-000000000000";
-const MAX_RESPONSE: usize = 16 * 1024 * 1024;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(super) enum Guard {
@@ -36,36 +30,41 @@ pub(super) enum Guard {
 pub(super) enum Upstream {
     Identity,
     Academic,
+    Billing,
 }
 
 /// Route lookup on the decoded path, as gin matches `URL.Path`.
 pub(super) fn route(method: &Method, path: &[u8]) -> Option<(Guard, Upstream)> {
-    if method != Method::GET {
-        return None;
-    }
-    Some(match path {
-        b"/api/v1/invitations/verify" => (Guard::Public, Upstream::Identity),
-        b"/api/v1/catalog/classes" => (Guard::Public, Upstream::Academic),
-        b"/api/v1/auth/memberships" => (Guard::Session, Upstream::Identity),
-        b"/api/v1/platform/me" => (Guard::Platform, Upstream::Identity),
-        b"/api/v1/members/me/membership" => (Guard::Tenant, Upstream::Identity),
-        b"/api/v1/enrollments" => (Guard::Tenant, Upstream::Academic),
+    use Guard::{Platform, Public, Session, Tenant};
+    use Upstream::{Academic, Billing, Identity};
+    Some(match (method, path) {
+        (&Method::POST, b"/api/v1/auth/login" | b"/api/v1/invitations/register") => {
+            (Public, Identity)
+        }
+        (&Method::GET, b"/api/v1/invitations/verify") => (Public, Identity),
+        (&Method::POST, b"/api/v1/invitations/accept") => (Session, Identity),
+        (&Method::GET | &Method::POST, b"/api/v1/invitations") => (Tenant, Identity),
+        (&Method::DELETE, path)
+            if path
+                .strip_prefix(b"/api/v1/invitations/")
+                .is_some_and(|id| {
+                    !id.is_empty()
+                        && !matches!(id, b"." | b"..")
+                        && !id.iter().any(|b| matches!(b, b'/' | b'\\' | b'%' | 0))
+                }) =>
+        {
+            (Tenant, Identity)
+        }
+        (&Method::GET, b"/api/v1/catalog/classes") => (Public, Academic),
+        (&Method::GET, b"/api/v1/auth/memberships") => (Session, Identity),
+        (&Method::GET, b"/api/v1/platform/me") => (Platform, Identity),
+        (&Method::GET, b"/api/v1/members/me/membership") => (Tenant, Identity),
+        (&Method::GET, b"/api/v1/enrollments") => (Tenant, Academic),
+        (&Method::GET, b"/api/v1/billing/transactions/export") => (Tenant, Billing),
+        (&Method::POST, b"/api/v1/billing/webhooks/duitku") => (Public, Billing),
         _ => return None,
     })
 }
-
-/// Paths whose trailing-slash form gin redirects for GET before middleware.
-pub(super) const REDIRECTS: [(&str, &str); 6] = [
-    ("/api/v1/invitations/verify/", "/api/v1/invitations/verify"),
-    ("/api/v1/catalog/classes/", "/api/v1/catalog/classes"),
-    ("/api/v1/auth/memberships/", "/api/v1/auth/memberships"),
-    ("/api/v1/platform/me/", "/api/v1/platform/me"),
-    (
-        "/api/v1/members/me/membership/",
-        "/api/v1/members/me/membership",
-    ),
-    ("/api/v1/enrollments/", "/api/v1/enrollments"),
-];
 
 pub(super) async fn serve(
     state: &Arc<Gateway>,
@@ -91,7 +90,6 @@ pub(super) async fn serve(
                 Ok(value) => {
                     request.headers_mut().insert("x-tenant-id", value);
                 }
-                // Go's transport refuses such a header: a proxy failure.
                 Err(_) => {
                     return envelope(StatusCode::BAD_GATEWAY, "Upstream service is unavailable");
                 }
@@ -101,19 +99,13 @@ pub(super) async fn serve(
     let (base, target) = match upstream {
         Upstream::Identity => (&state.cfg.peers[0], "identity-service"),
         Upstream::Academic => (&state.cfg.peers[1], "academic-service"),
+        Upstream::Billing => (&state.cfg.peers[2], "billing-service"),
     };
-    forward(state, request, base.url.as_ref(), target).await
+    proxy::forward(state, request, base.url.as_ref(), target, None).await
 }
 
 fn absent_tenant(tenant: &str) -> bool {
     tenant.is_empty() || tenant == ZERO_TENANT
-}
-
-fn envelope(status: StatusCode, message: &str) -> Response {
-    json(
-        status,
-        serde_json::json!({"status":"error", "message":message, "data":null}),
-    )
 }
 
 async fn authenticate(state: &Gateway, headers: &HeaderMap) -> Result<jwt::Claims, Response> {
@@ -172,179 +164,12 @@ async fn check_session(state: &Gateway, token: &[u8]) -> Option<u16> {
     Some(response.status().as_u16())
 }
 
-/// Single-host forwarding with Go `httputil.ReverseProxy` header semantics.
-async fn forward(state: &Gateway, request: Request, base: Option<&Url>, target: &str) -> Response {
-    let limit = state.cfg.max_body_bytes;
-    let declared = request
-        .headers()
-        .get(header::CONTENT_LENGTH)
-        .and_then(|v| v.to_str().ok())
-        .and_then(|v| v.parse::<u64>().ok());
-    if declared.is_some_and(|n| n > limit as u64) {
-        return envelope(StatusCode::PAYLOAD_TOO_LARGE, super::TOO_LARGE);
-    }
-    let mut response = relay(state, request, base).await;
-    response.extensions_mut().insert(Target(target.to_owned()));
-    response
-}
-
-async fn relay(state: &Gateway, request: Request, base: Option<&Url>) -> Response {
-    let request_id = request
-        .headers()
-        .get(super::REQUEST_ID)
-        .and_then(|v| v.to_str().ok())
-        .unwrap_or_default()
-        .to_owned();
-    let path = request.uri().path().to_owned();
-    let method = request.method().as_str().to_owned();
-    // Transport errors can include the full upstream URL (and its query).
-    // Log fixed classifications, never dependency error text.
-    let failure = |status: StatusCode, message: &str, error: &'static str| {
-        log::error(
-            "gateway proxy request failed",
-            &[
-                ("request_id", log::Field::Str(&request_id)),
-                ("method", log::Field::Str(&method)),
-                ("path", log::Field::Str(&decoded(&path))),
-                ("status", log::Field::Int(i64::from(status.as_u16()))),
-                ("error", log::Field::Str(error)),
-            ],
-        );
-        envelope(status, message)
-    };
-    let Some(base) = base else {
-        return failure(
-            StatusCode::BAD_GATEWAY,
-            "Upstream service is unavailable",
-            "upstream URL is not configured",
-        );
-    };
-    let mut url = base.clone();
-    url.set_path(&format!("{}{path}", base.path().trim_end_matches('/')));
-    url.set_query(merge_query(base, request.uri().query()).as_deref());
-    let (parts, request_body) = request.into_parts();
-    let mut headers = parts.headers;
-    strip_hop_headers(&mut headers);
-    headers.remove(header::HOST);
-    if let Some(peer) = parts.extensions.get::<SocketPeer>() {
-        let prior: Vec<_> = headers
-            .get_all("x-forwarded-for")
-            .iter()
-            .map(|v| String::from_utf8_lossy(v.as_bytes()).into_owned())
-            .collect();
-        let mut chain = prior.join(", ");
-        if !chain.is_empty() {
-            chain.push_str(", ");
-        }
-        chain.push_str(&peer.0.to_canonical().to_string());
-        if let Ok(value) = HeaderValue::from_str(&chain) {
-            headers.insert("x-forwarded-for", value);
-        }
-    }
-    if !headers.contains_key(header::USER_AGENT) {
-        headers.insert(header::USER_AGENT, HeaderValue::from_static(""));
-    }
-    let deadline = tokio::time::Instant::now() + state.cfg.upstream_timeout;
-    let data =
-        match tokio::time::timeout_at(deadline, to_bytes(request_body, state.cfg.max_body_bytes))
-            .await
-        {
-            Ok(Ok(data)) => data,
-            Ok(Err(_)) => return envelope(StatusCode::PAYLOAD_TOO_LARGE, super::TOO_LARGE),
-            Err(_) => {
-                return failure(
-                    StatusCode::GATEWAY_TIMEOUT,
-                    "Upstream service timed out",
-                    "request body deadline",
-                );
-            }
-        };
-    let mut upstream = state
-        .http
-        .request(parts.method, url)
-        .headers(headers)
-        .timeout(deadline.saturating_duration_since(tokio::time::Instant::now()));
-    if !data.is_empty() {
-        upstream = upstream.body(data);
-    }
-    let mut reply = match upstream.send().await {
-        Ok(reply) => reply,
-        Err(error) if error.is_timeout() => {
-            return failure(
-                StatusCode::GATEWAY_TIMEOUT,
-                "Upstream service timed out",
-                "upstream request timed out",
-            );
-        }
-        Err(_) => {
-            return failure(
-                StatusCode::BAD_GATEWAY,
-                "Upstream service is unavailable",
-                "upstream request failed",
-            );
-        }
-    };
-    let status = reply.status();
-    let mut headers = reply.headers().clone();
-    strip_hop_headers(&mut headers);
-    let mut bytes = Vec::new();
-    loop {
-        match reply.chunk().await {
-            Ok(Some(chunk)) if bytes.len() + chunk.len() <= MAX_RESPONSE => {
-                bytes.extend_from_slice(&chunk)
-            }
-            Ok(None) => break,
-            Err(error) if error.is_timeout() => {
-                return failure(
-                    StatusCode::GATEWAY_TIMEOUT,
-                    "Upstream service timed out",
-                    "upstream response read timed out",
-                );
-            }
-            Ok(Some(_)) => {
-                return failure(
-                    StatusCode::BAD_GATEWAY,
-                    "Upstream service is unavailable",
-                    "upstream response exceeds the relay bound",
-                );
-            }
-            Err(_) => {
-                return failure(
-                    StatusCode::BAD_GATEWAY,
-                    "Upstream service is unavailable",
-                    "upstream response read failed",
-                );
-            }
-        }
-    }
-    // net/http drops framing headers on statuses that carry no body.
-    if status == StatusCode::NOT_MODIFIED {
-        headers.remove(header::CONTENT_TYPE);
-    }
-    if status.is_informational()
-        || status == StatusCode::NO_CONTENT
-        || status == StatusCode::NOT_MODIFIED
-    {
-        headers.remove(header::CONTENT_LENGTH);
-        headers.remove(header::TRANSFER_ENCODING);
-    }
-    let mut response = body(status, None, Body::from(bytes));
-    *response.headers_mut() = headers;
-    response
-}
-
-fn decoded(path: &str) -> String {
-    percent_encoding::percent_decode_str(path)
-        .decode_utf8_lossy()
-        .into_owned()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn routes_match_decoded_get_paths_only() {
+    fn route_guards_and_methods_are_explicit() {
         assert_eq!(
             route(&Method::GET, b"/api/v1/platform/me"),
             Some((Guard::Platform, Upstream::Identity))
@@ -353,10 +178,28 @@ mod tests {
             route(&Method::GET, b"/api/v1/enrollments"),
             Some((Guard::Tenant, Upstream::Academic))
         );
+        assert_eq!(
+            route(&Method::POST, b"/api/v1/invitations/accept"),
+            Some((Guard::Session, Upstream::Identity))
+        );
+        assert_eq!(
+            route(&Method::DELETE, b"/api/v1/invitations/123"),
+            Some((Guard::Tenant, Upstream::Identity))
+        );
+        assert_eq!(
+            route(&Method::GET, b"/api/v1/billing/transactions/export"),
+            Some((Guard::Tenant, Upstream::Billing))
+        );
+        assert_eq!(
+            route(&Method::POST, b"/api/v1/billing/webhooks/duitku"),
+            Some((Guard::Public, Upstream::Billing))
+        );
         assert_eq!(route(&Method::POST, b"/api/v1/invitations/verify"), None);
         assert_eq!(route(&Method::HEAD, b"/api/v1/catalog/classes"), None);
         assert_eq!(route(&Method::GET, INTERNAL_SESSION_CHECK.as_bytes()), None);
         assert_eq!(route(&Method::GET, b"/api/v1/enrollments/"), None);
+        assert_eq!(route(&Method::DELETE, b"/api/v1/invitations/a/b"), None);
+        assert_eq!(route(&Method::GET, b"/api/v1/chat/ws"), None);
     }
 
     #[test]

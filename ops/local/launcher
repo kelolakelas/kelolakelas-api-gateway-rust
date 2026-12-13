@@ -13,7 +13,10 @@ if [ "$operation" = leaf-inputs ]; then
     248)
     printf '%s\n' '{"version":"kel.leaf-inputs/v1","issue":"KEL-248","binary":"kel-gateway","contracts":["gateway.middleware.scope.public","gateway.middleware.scope.platform","gateway.middleware.scope.parent","gateway.middleware.scope.member","gateway.middleware.scope.credential-only","gateway.middleware.identity.session","gateway.middleware.redis.fixed-window","gateway.middleware.redis.unavailable","gateway.middleware.cors.request-id","gateway.middleware.proxy.client-ip","gateway.middleware.logs.sanitization"]}'
     ;;
-    *) fail 'leaf-inputs is declared only for 245 and 248';;
+    250)
+    printf '%s\n' '{"version":"kel.leaf-inputs/v1","issue":"KEL-250","binary":"kel-gateway","contracts":["gateway.proxy.forward.request","gateway.proxy.forward.authority","gateway.proxy.forward.metadata","gateway.proxy.forward.hop-headers","gateway.proxy.forward.swagger","gateway.proxy.forward.response","gateway.proxy.stream.incremental","gateway.proxy.limit.content-length","gateway.proxy.limit.chunked","gateway.proxy.error.upstream-down","gateway.proxy.deadline.headers","gateway.proxy.deadline.body","gateway.proxy.cancel.caller","gateway.proxy.mutation.no-retry","gateway.proxy.callback.raw-bytes"]}'
+    ;;
+    *) fail 'leaf-inputs is declared only for 245, 248 and 250';;
     esac
     exit 0
 fi

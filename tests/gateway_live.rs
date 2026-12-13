@@ -276,27 +276,33 @@ async fn api_relay_failure_logs_omit_query_and_keep_access_correlation() {
     const PATH: &str = "/api/v1/invitations/verify";
     const MARKER: &str = "benign-relay-query-marker";
     let cases = [
-        ("send-failed", None, false, 502, "upstream request failed"),
+        (
+            "send-failed",
+            None,
+            false,
+            502,
+            Some("upstream request failed"),
+        ),
         (
             "send-timeout",
             None,
             true,
             504,
-            "upstream request timed out",
+            Some("upstream request timed out"),
         ),
         (
             "body-failed",
             Some("HTTP/1.1 200 OK\r\nContent-Length: 10\r\n\r\nx"),
             false,
-            502,
-            "upstream response read failed",
+            200,
+            None,
         ),
         (
             "body-timeout",
             Some("HTTP/1.1 200 OK\r\nContent-Length: 10\r\n\r\nx"),
             true,
-            504,
-            "upstream response read timed out",
+            200,
+            None,
         ),
     ];
     let peer = listener().await;
@@ -347,16 +353,23 @@ async fn api_relay_failure_logs_omit_query_and_keep_access_correlation() {
             .unwrap();
         assert_eq!(res.status(), status, "{id}");
         assert_eq!(res.headers()["x-request-id"], id);
-        let message = if status == 504 {
-            "Upstream service timed out"
+        if status == 200 {
+            let mut res = res;
+            assert_eq!(res.headers()["content-length"], "10");
+            assert_eq!(res.chunk().await.unwrap().unwrap(), &b"x"[..]);
+            assert!(res.chunk().await.is_err(), "{id}: incomplete response");
         } else {
-            "Upstream service is unavailable"
-        };
-        assert_eq!(
-            res.json::<serde_json::Value>().await.unwrap(),
-            serde_json::json!({"status":"error", "message":message, "data":null}),
-            "{id}"
-        );
+            let message = if status == 504 {
+                "Upstream service timed out"
+            } else {
+                "Upstream service is unavailable"
+            };
+            assert_eq!(
+                res.json::<serde_json::Value>().await.unwrap(),
+                serde_json::json!({"status":"error", "message":message, "data":null}),
+                "{id}"
+            );
+        }
     }
     drop(upstream.await.unwrap());
     signal(&mut child).await;
@@ -389,10 +402,12 @@ async fn api_relay_failure_logs_omit_query_and_keep_access_correlation() {
             assert_eq!(line["status"], status);
             line
         };
-        assert_eq!(
-            event("gateway proxy request failed")["error"],
-            classification
-        );
+        if let Some(classification) = classification {
+            assert_eq!(
+                event("gateway proxy request failed")["error"],
+                classification
+            );
+        }
         assert_eq!(event("gateway access")["target"], "identity-service");
     }
 }

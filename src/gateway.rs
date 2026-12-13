@@ -38,6 +38,7 @@ const JSON: &str = "application/json; charset=utf-8";
 struct Gateway {
     cfg: Config,
     http: Client,
+    proxy: proxy::Transport,
     /// Session checks follow redirects like Go's default `http.Client`.
     session: Client,
     limiter: limit::Limiter,
@@ -47,7 +48,7 @@ struct Gateway {
 #[derive(Clone)]
 struct Target(String);
 
-pub(crate) async fn router(cfg: Config) -> Result<Router, reqwest::Error> {
+pub(crate) async fn router(cfg: Config) -> Result<Router, Box<dyn std::error::Error>> {
     assets::initialize();
     if !tokio::time::timeout(PROBE_TIMEOUT, redis_ping(cfg.redis.as_ref()))
         .await
@@ -67,6 +68,7 @@ pub(crate) async fn router(cfg: Config) -> Result<Router, reqwest::Error> {
     let state = Arc::new(Gateway {
         cfg,
         http,
+        proxy: proxy::Transport::new()?,
         session,
         limiter,
     });
@@ -113,26 +115,30 @@ async fn front_door(
 ) -> Response {
     // gin redirects trailing slashes during route lookup, before any
     // middleware: no request ID, CORS, limiter or access log.
-    if request.method() == Method::GET {
-        let path = match request.uri().path() {
-            "/health/" => Some("/health"),
-            "/ready/" => Some("/ready"),
-            "/identity/swagger" => Some("/identity/swagger/"),
-            "/academic/swagger" => Some("/academic/swagger/"),
-            "/billing/swagger" => Some("/billing/swagger/"),
-            other => api::REDIRECTS
-                .iter()
-                .find(|(from, _)| *from == other)
-                .map(|(_, to)| *to),
-        };
-        if let Some(path) = path {
-            let mut location = path.to_owned();
-            if let Some(query) = request.uri().query().filter(|q| !q.is_empty()) {
-                location.push('?');
-                location.push_str(query);
-            }
+    let raw_path = request.uri().path();
+    let redirect_to = match (request.method(), raw_path) {
+        (&Method::GET, "/health/") => Some("/health"),
+        (&Method::GET, "/ready/") => Some("/ready"),
+        (&Method::GET, "/identity/swagger") => Some("/identity/swagger/"),
+        (&Method::GET, "/academic/swagger") => Some("/academic/swagger/"),
+        (&Method::GET, "/billing/swagger") => Some("/billing/swagger/"),
+        (method, path) => path.strip_suffix('/').filter(|candidate| {
+            let candidate = percent_decode_str(candidate).collect::<Vec<_>>();
+            api::route(method, &candidate).is_some()
+        }),
+    };
+    if let Some(path) = redirect_to {
+        let mut location = path.to_owned();
+        if let Some(query) = request.uri().query().filter(|q| !q.is_empty()) {
+            location.push('?');
+            location.push_str(query);
+        }
+        if request.method() == Method::GET {
             return moved(&location);
         }
+        let mut response = redirect(&location, None, Body::empty());
+        *response.status_mut() = StatusCode::TEMPORARY_REDIRECT;
+        return response;
     }
     let started = Instant::now();
     // RequestIDMiddleware: caller value when valid, else a fresh one.
