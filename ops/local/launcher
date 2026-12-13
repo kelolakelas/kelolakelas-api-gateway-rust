@@ -16,7 +16,10 @@ if [ "$operation" = leaf-inputs ]; then
     250)
     printf '%s\n' '{"version":"kel.leaf-inputs/v1","issue":"KEL-250","binary":"kel-gateway","contracts":["gateway.proxy.forward.request","gateway.proxy.forward.authority","gateway.proxy.forward.metadata","gateway.proxy.forward.hop-headers","gateway.proxy.forward.swagger","gateway.proxy.forward.response","gateway.proxy.stream.incremental","gateway.proxy.limit.content-length","gateway.proxy.limit.chunked","gateway.proxy.error.upstream-down","gateway.proxy.deadline.headers","gateway.proxy.deadline.body","gateway.proxy.cancel.caller","gateway.proxy.mutation.no-retry","gateway.proxy.callback.raw-bytes"]}'
     ;;
-    *) fail 'leaf-inputs is declared only for 245, 248 and 250';;
+    251)
+    printf '%s\n' '{"version":"kel.leaf-inputs/v1","issue":"KEL-251","binary":"kel-gateway","contracts":["gateway.ws.ticket.issue","gateway.ws.upgrade","gateway.ws.origin","gateway.ws.ticket.unauthorized","gateway.ws.ticket.replay","gateway.ws.ticket.expired","gateway.ws.frames","gateway.ws.close","gateway.ws.cancellation","gateway.ws.backpressure","gateway.ws.deadline","gateway.ws.drain","gateway.ws.logs","gateway.ws.chat.unconfigured","gateway.cutover.manifest","gateway.cutover.listener-switch"]}'
+    ;;
+    *) fail 'leaf-inputs is declared only for 245, 248, 250 and 251';;
     esac
     exit 0
 fi

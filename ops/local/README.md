@@ -124,3 +124,28 @@ golden reported with the stable ID, missing owner/evidence rejected, scenario
 gaps and duplicate IDs rejected, invalid revisions refused, manifest AC
 coverage, and the static declaration of the seven fixed operations (never
 executed on the host by tests).
+
+## Gateway WebSocket and local listener cutover
+
+The Rust Gateway forwards the pinned manifest to the configured services. This
+is a Gateway forwarding contract, not evidence of downstream Rust parity. For
+chat, `POST /api/v1/chat/ws-tickets` requires the existing tenant/session guard
+(parent callers are allowed). `GET /api/v1/chat/ws` rejects foreign Origin and
+forwards the ticket query unchanged to Chat, which alone authorizes it. With no
+`CHAT_SERVICE_URL`, chat routes return 503 after their usual guards.
+
+Only that GET path can relay an HTTP/1.1 upgrade. Like Go, this route does not
+apply the REST exchange deadline to the handshake or tunnel. The relay preserves
+negotiated headers, propagates backpressure and socket closure, and does not log
+the ticket query.
+On SIGTERM, the gateway stops listening and drains in-flight HTTP; upgraded
+sockets can continue during that drain but do not delay process exit.
+
+Regenerate `inventory.json` and `src/gateway/routes.rs` with `inventory.py`
+using the existing `goSha` and a read-only Go checkout (pass `--rust-routes` for
+the Rust table). `leaf-inputs --issue 251` supplies only the binary and 16 contract
+IDs inside the audited sandbox. The independent collector compares fresh and
+legacy fixtures, measures all 155 routes, and verifies Go → Rust → Go rollback
+with one downstream arrival per callback/mutation. Browser smoke uses the same
+published listener and an unchanged Next.js build through the sanctioned
+`kel_e2e_stack.py --mode gateway-cutover` workflow.

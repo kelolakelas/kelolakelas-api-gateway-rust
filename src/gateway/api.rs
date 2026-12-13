@@ -1,5 +1,8 @@
 //! Explicit `/api/v1` proxy routes with Go's session, platform and tenant guards.
-//! Other leaves own their additional routes and WebSocket upgrades.
+//! The manifest defines forwarding only; downstream services own business behavior.
+
+#[path = "routes.rs"]
+mod routes;
 
 use std::{sync::Arc, time::SystemTime};
 
@@ -31,39 +34,39 @@ pub(super) enum Upstream {
     Identity,
     Academic,
     Billing,
+    Chat,
+    ChatSocket,
 }
 
-/// Route lookup on the decoded path, as gin matches `URL.Path`.
+type Route = (&'static str, &'static [u8], Guard, Upstream);
+
+/// Match the exact method and decoded path. Parameters may match one safe
+/// nonempty segment only, never an internal route or a traversal segment.
 pub(super) fn route(method: &Method, path: &[u8]) -> Option<(Guard, Upstream)> {
-    use Guard::{Platform, Public, Session, Tenant};
-    use Upstream::{Academic, Billing, Identity};
-    Some(match (method, path) {
-        (&Method::POST, b"/api/v1/auth/login" | b"/api/v1/invitations/register") => {
-            (Public, Identity)
-        }
-        (&Method::GET, b"/api/v1/invitations/verify") => (Public, Identity),
-        (&Method::POST, b"/api/v1/invitations/accept") => (Session, Identity),
-        (&Method::GET | &Method::POST, b"/api/v1/invitations") => (Tenant, Identity),
-        (&Method::DELETE, path)
-            if path
-                .strip_prefix(b"/api/v1/invitations/")
-                .is_some_and(|id| {
-                    !id.is_empty()
-                        && !matches!(id, b"." | b"..")
-                        && !id.iter().any(|b| matches!(b, b'/' | b'\\' | b'%' | 0))
-                }) =>
-        {
-            (Tenant, Identity)
-        }
-        (&Method::GET, b"/api/v1/catalog/classes") => (Public, Academic),
-        (&Method::GET, b"/api/v1/auth/memberships") => (Session, Identity),
-        (&Method::GET, b"/api/v1/platform/me") => (Platform, Identity),
-        (&Method::GET, b"/api/v1/members/me/membership") => (Tenant, Identity),
-        (&Method::GET, b"/api/v1/enrollments") => (Tenant, Academic),
-        (&Method::GET, b"/api/v1/billing/transactions/export") => (Tenant, Billing),
-        (&Method::POST, b"/api/v1/billing/webhooks/duitku") => (Public, Billing),
-        _ => return None,
-    })
+    let path = path.strip_prefix(b"/api/v1/")?;
+    routes::ROUTES
+        .iter()
+        .find_map(|&(verb, pattern, guard, peer)| {
+            (method.as_str() == verb && matches_path(pattern, path)).then_some((guard, peer))
+        })
+}
+
+fn matches_path(pattern: &[u8], path: &[u8]) -> bool {
+    if !pattern.contains(&b':') {
+        return pattern == path;
+    }
+    let mut actual = path.split(|&b| b == b'/');
+    pattern.split(|&b| b == b'/').all(|expected| {
+        actual.next().is_some_and(|value| {
+            if expected.starts_with(b":") {
+                !value.is_empty()
+                    && !matches!(value, b"." | b"..")
+                    && !value.iter().any(|b| matches!(b, b'\\' | b'%' | 0))
+            } else {
+                expected == value
+            }
+        })
+    }) && actual.next().is_none()
 }
 
 pub(super) async fn serve(
@@ -100,8 +103,24 @@ pub(super) async fn serve(
         Upstream::Identity => (&state.cfg.peers[0], "identity-service"),
         Upstream::Academic => (&state.cfg.peers[1], "academic-service"),
         Upstream::Billing => (&state.cfg.peers[2], "billing-service"),
+        Upstream::Chat | Upstream::ChatSocket => match state.cfg.chat.as_ref() {
+            Some(chat) => (chat, "chat-service"),
+            None => {
+                // Gin writes this fixed envelope with status first.
+                return super::body(
+                    StatusCode::SERVICE_UNAVAILABLE,
+                    Some(super::JSON),
+                    r#"{"status":"error","message":"Chat service is unavailable","data":null}"#,
+                );
+            }
+        },
     };
-    proxy::forward(state, request, base.url.as_ref(), target, None).await
+    let route = if upstream == Upstream::ChatSocket {
+        proxy::Route::ChatWebSocket
+    } else {
+        proxy::Route::Rest
+    };
+    proxy::forward(state, request, base.url.as_ref(), target, route).await
 }
 
 fn absent_tenant(tenant: &str) -> bool {
@@ -199,7 +218,20 @@ mod tests {
         assert_eq!(route(&Method::GET, INTERNAL_SESSION_CHECK.as_bytes()), None);
         assert_eq!(route(&Method::GET, b"/api/v1/enrollments/"), None);
         assert_eq!(route(&Method::DELETE, b"/api/v1/invitations/a/b"), None);
-        assert_eq!(route(&Method::GET, b"/api/v1/chat/ws"), None);
+        assert_eq!(
+            route(&Method::GET, b"/api/v1/chat/ws"),
+            Some((Guard::Public, Upstream::ChatSocket))
+        );
+        assert_eq!(
+            route(&Method::POST, b"/api/v1/chat/ws-tickets"),
+            Some((Guard::Tenant, Upstream::Chat))
+        );
+        assert_eq!(route(&Method::POST, b"/api/v1/chat/ws"), None);
+        assert_eq!(route(&Method::GET, b"/api/v1/chat/ws-tickets"), None);
+        assert_eq!(
+            route(&Method::GET, b"/api/v1/chat/conversations/../messages"),
+            None
+        );
     }
 
     #[test]

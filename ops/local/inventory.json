@@ -2988,6 +2988,18 @@
       "status": "unmeasured"
     }
   ],
+  "cutoverContracts": [
+    {
+      "id": "gateway.cutover.manifest",
+      "issue": "KEL-251",
+      "owner": "api-gateway-rust"
+    },
+    {
+      "id": "gateway.cutover.listener-switch",
+      "issue": "KEL-251",
+      "owner": "api-gateway-rust"
+    }
+  ],
   "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
   "middlewareContracts": [
     {
@@ -3139,5 +3151,77 @@
     "source": "cmd/server/main.go",
     "workers": []
   },
-  "version": "kel.contract-inventory/v1"
+  "version": "kel.contract-inventory/v1",
+  "wsContracts": [
+    {
+      "id": "gateway.ws.ticket.issue",
+      "issue": "KEL-251",
+      "owner": "api-gateway-rust"
+    },
+    {
+      "id": "gateway.ws.upgrade",
+      "issue": "KEL-251",
+      "owner": "api-gateway-rust"
+    },
+    {
+      "id": "gateway.ws.origin",
+      "issue": "KEL-251",
+      "owner": "api-gateway-rust"
+    },
+    {
+      "id": "gateway.ws.ticket.unauthorized",
+      "issue": "KEL-251",
+      "owner": "api-gateway-rust"
+    },
+    {
+      "id": "gateway.ws.ticket.replay",
+      "issue": "KEL-251",
+      "owner": "api-gateway-rust"
+    },
+    {
+      "id": "gateway.ws.ticket.expired",
+      "issue": "KEL-251",
+      "owner": "api-gateway-rust"
+    },
+    {
+      "id": "gateway.ws.frames",
+      "issue": "KEL-251",
+      "owner": "api-gateway-rust"
+    },
+    {
+      "id": "gateway.ws.close",
+      "issue": "KEL-251",
+      "owner": "api-gateway-rust"
+    },
+    {
+      "id": "gateway.ws.cancellation",
+      "issue": "KEL-251",
+      "owner": "api-gateway-rust"
+    },
+    {
+      "id": "gateway.ws.backpressure",
+      "issue": "KEL-251",
+      "owner": "api-gateway-rust"
+    },
+    {
+      "id": "gateway.ws.deadline",
+      "issue": "KEL-251",
+      "owner": "api-gateway-rust"
+    },
+    {
+      "id": "gateway.ws.drain",
+      "issue": "KEL-251",
+      "owner": "api-gateway-rust"
+    },
+    {
+      "id": "gateway.ws.logs",
+      "issue": "KEL-251",
+      "owner": "api-gateway-rust"
+    },
+    {
+      "id": "gateway.ws.chat.unconfigured",
+      "issue": "KEL-251",
+      "owner": "api-gateway-rust"
+    }
+  ]
 }
