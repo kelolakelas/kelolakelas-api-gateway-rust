@@ -224,13 +224,16 @@ async fn exchange(
     }
 
     let exceeded = Arc::new(AtomicBool::new(false));
-    let read_deadline = parts
+    let server_read_deadline = parts
         .extensions
         .get::<crate::gateway_server::ReadTimeout>()
-        .map(|timeout| start + timeout.0)
-        .into_iter()
-        .chain(deadline)
-        .min();
+        .map(|timeout| start + timeout.0);
+    // Go's server read deadline fails the body read and cancels the request
+    // context (context.Canceled), which classifyProxyError maps to 502. Only
+    // the exchange deadline (context.DeadlineExceeded) is a 504.
+    let caller_stall =
+        server_read_deadline.is_some_and(|read| deadline.is_none_or(|at| read <= at));
+    let read_deadline = server_read_deadline.into_iter().chain(deadline).min();
     let read_timeout = Arc::new(AtomicBool::new(false));
     let upload = Upload {
         body: Limited::new(request_body, state.cfg.max_body_bytes),
@@ -262,7 +265,15 @@ async fn exchange(
         return response;
     }
     if read_timeout.load(Ordering::Acquire) {
-        return timed_out();
+        if !caller_stall {
+            return timed_out();
+        }
+        // The partial request body leaves the connection unusable.
+        let mut response = unavailable("request body read timed out");
+        response
+            .headers_mut()
+            .insert(header::CONNECTION, HeaderValue::from_static("close"));
+        return response;
     }
     let mut reply = match reply {
         Ok(Ok(reply)) => reply,

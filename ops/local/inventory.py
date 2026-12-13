@@ -23,6 +23,8 @@ WS = ('ticket.issue', 'upgrade', 'origin', 'ticket.unauthorized', 'ticket.replay
       'ticket.expired', 'frames', 'close', 'cancellation', 'backpressure', 'deadline',
       'drain', 'logs', 'chat.unconfigured')
 CUTOVER = ('manifest', 'listener-switch')
+INTEGRATION = ('drain-active-http', 'drain-active-ws', 'timeout-active', 'nextjs-roundtrip',
+               'config-limits', 'coverage-audit')
 
 # Keep the KEL-245 Gateway-owned metadata in the canonical inventory.
 LOCAL = {
@@ -91,6 +93,9 @@ def generate(repo, revision):
                              'issue': 'KEL-251'} for name in WS],
             'cutoverContracts': [{'id': 'gateway.cutover.' + name, 'owner': 'api-gateway-rust',
                                   'issue': 'KEL-251'} for name in CUTOVER],
+            # KEL-236 owns the cutover gate measurements, not routes.
+            'integrationContracts': [{'id': 'gateway.integration.' + name, 'owner': 'api-gateway-rust',
+                                      'issue': 'KEL-236'} for name in INTEGRATION],
             'configuration': {'source': config_path, 'keys': keys},
             'runtime': {'source': 'cmd/server/main.go', 'workers': [], 'migrations': [],
                         'cli': ['server'], 'dependencies': ['identity', 'academic', 'billing', 'chat', 'redis'],
