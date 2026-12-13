@@ -13,18 +13,21 @@ use std::{
 use axum::{
     body::Body,
     extract::{Request, State},
-    http::{HeaderValue, Method, StatusCode, Uri, header},
+    http::{HeaderMap, HeaderValue, Method, StatusCode, Uri, Version, header},
     response::Response,
 };
 use bytes::Bytes;
 use flate2::write::MultiGzDecoder;
 use futures_util::stream;
 use http_body_util::{BodyExt, LengthLimitError, Limited};
-use hyper::body::{Body as HttpBody, Frame, Incoming, SizeHint};
+use hyper::{
+    body::{Body as HttpBody, Frame, Incoming, SizeHint},
+    upgrade::{self, OnUpgrade},
+};
 use hyper_rustls::{HttpsConnector, HttpsConnectorBuilder};
 use hyper_util::{
     client::legacy::{Client, connect::HttpConnector},
-    rt::{TokioExecutor, TokioTimer},
+    rt::{TokioExecutor, TokioIo, TokioTimer},
 };
 use percent_encoding::percent_decode_str;
 use tokio::time::{Instant, timeout_at};
@@ -34,24 +37,44 @@ use super::{Gateway, SocketPeer, TOO_LARGE, Target, body, log, not_found, strip_
 
 type Pool = Client<HttpsConnector<HttpConnector>, Body>;
 
-pub(super) struct Transport(Pool);
+pub(super) struct Transport {
+    http: Pool,
+    websocket: Pool,
+}
 
 impl Transport {
     pub(super) fn new() -> io::Result<Self> {
-        let connector = HttpsConnectorBuilder::new()
+        let http = HttpsConnectorBuilder::new()
             .with_native_roots()?
             .https_or_http()
-            .enable_http1()
-            .enable_http2()
-            .build();
-        Ok(Self(
-            Client::builder(TokioExecutor::new())
-                .pool_timer(TokioTimer::new())
-                .pool_idle_timeout(Duration::from_secs(90))
-                .retry_canceled_requests(false)
-                .build(connector),
-        ))
+            .enable_http1();
+        Ok(Self {
+            http: pool(http.enable_http2().build()),
+            // An HTTP/1.1 Upgrade must not negotiate h2 via TLS ALPN.
+            websocket: pool(
+                HttpsConnectorBuilder::new()
+                    .with_native_roots()?
+                    .https_or_http()
+                    .enable_http1()
+                    .build(),
+            ),
+        })
     }
+}
+
+fn pool(connector: HttpsConnector<HttpConnector>) -> Pool {
+    Client::builder(TokioExecutor::new())
+        .pool_timer(TokioTimer::new())
+        .pool_idle_timeout(Duration::from_secs(90))
+        .retry_canceled_requests(false)
+        .build(connector)
+}
+
+#[derive(Clone, Copy)]
+pub(super) enum Route<'a> {
+    Rest,
+    Swagger(&'a str),
+    ChatWebSocket,
 }
 
 pub(super) async fn serve(State(state): State<Arc<Gateway>>, request: Request) -> Response {
@@ -67,7 +90,7 @@ pub(super) async fn serve(State(state): State<Arc<Gateway>>, request: Request) -
     let base = state.cfg.peers[index].url.as_ref();
     let target = base.map_or("", |url| &url[Position::BeforeHost..Position::AfterPort]);
     let path = suffix.to_owned();
-    forward(&state, request, base, target, Some(&path)).await
+    forward(&state, request, base, target, Route::Swagger(&path)).await
 }
 
 pub(super) async fn forward(
@@ -75,7 +98,7 @@ pub(super) async fn forward(
     request: Request,
     base: Option<&Url>,
     target: &str,
-    swagger_path: Option<&str>,
+    route: Route<'_>,
 ) -> Response {
     let limit = state.cfg.max_body_bytes;
     if request
@@ -88,19 +111,31 @@ pub(super) async fn forward(
         return envelope(StatusCode::PAYLOAD_TOO_LARGE, TOO_LARGE);
     }
     let target = Target(target.to_owned());
-    let mut response = exchange(state, request, base, swagger_path).await;
+    let mut response = exchange(state, request, base, route).await;
     response.extensions_mut().insert(target);
     response
 }
 
 async fn exchange(
     state: &Gateway,
-    request: Request,
+    mut request: Request,
     base: Option<&Url>,
-    swagger_path: Option<&str>,
+    route: Route<'_>,
 ) -> Response {
+    let swagger_path = match route {
+        Route::Swagger(path) => Some(path),
+        _ => None,
+    };
+    let chat = matches!(route, Route::ChatWebSocket);
     let start = Instant::now();
-    let deadline = start + state.cfg.upstream_timeout;
+    // Go exempts the Chat WebSocket route from the REST exchange deadline,
+    // including the handshake, not just the upgraded socket.
+    let deadline = (!chat).then(|| start + state.cfg.upstream_timeout);
+    let caller = if chat && request.version() == Version::HTTP_11 && websocket(request.headers()) {
+        request.extensions_mut().remove::<OnUpgrade>()
+    } else {
+        None
+    };
     let request_id = request
         .headers()
         .get(super::REQUEST_ID)
@@ -146,6 +181,9 @@ async fn exchange(
     let mut headers = parts.headers;
     strip_hop_headers(&mut headers);
     headers.remove(header::HOST);
+    if caller.is_some() {
+        set_websocket_headers(&mut headers);
+    }
     if swagger_path.is_some() {
         for name in [
             "forwarded",
@@ -189,11 +227,14 @@ async fn exchange(
     let read_deadline = parts
         .extensions
         .get::<crate::gateway_server::ReadTimeout>()
-        .map_or(deadline, |timeout| deadline.min(start + timeout.0));
+        .map(|timeout| start + timeout.0)
+        .into_iter()
+        .chain(deadline)
+        .min();
     let read_timeout = Arc::new(AtomicBool::new(false));
     let upload = Upload {
         body: Limited::new(request_body, state.cfg.max_body_bytes),
-        deadline: Box::pin(tokio::time::sleep_until(read_deadline)),
+        deadline: read_deadline.map(|at| Box::pin(tokio::time::sleep_until(at))),
         timed_out: Arc::clone(&read_timeout),
         exceeded: Arc::clone(&exceeded),
     };
@@ -201,7 +242,12 @@ async fn exchange(
     *upstream.method_mut() = parts.method;
     *upstream.uri_mut() = uri;
     *upstream.headers_mut() = headers;
-    let reply = timeout_at(deadline, state.proxy.0.request(upstream)).await;
+    let transport = if chat {
+        &state.proxy.websocket
+    } else {
+        &state.proxy.http
+    };
+    let reply = within_deadline(deadline, transport.request(upstream)).await;
     // Hyper can observe an upstream close near the same time as the body
     // error. Classify an observed breach before any pre-commit response.
     if exceeded.load(Ordering::Acquire) {
@@ -218,19 +264,42 @@ async fn exchange(
     if read_timeout.load(Ordering::Acquire) {
         return timed_out();
     }
-    let reply = match reply {
+    let mut reply = match reply {
         Ok(Ok(reply)) => reply,
         Ok(Err(_)) => return unavailable("upstream request failed"),
         Err(_) => return timed_out(),
     };
+    if reply.status() == StatusCode::SWITCHING_PROTOCOLS {
+        let Some(caller) = caller.filter(|_| websocket(reply.headers())) else {
+            return unavailable("unsupported upstream upgrade");
+        };
+        let Ok(peer) = upgrade::on(&mut reply).await else {
+            return unavailable("upstream upgrade failed");
+        };
+        // Hyper hands over both sockets with any bytes read ahead of the
+        // handshake. Copy opaque bytes with bounded buffers and half-close;
+        // on failure both streams drop together, with no producer left behind.
+        tokio::spawn(async move {
+            if let Ok(caller) = caller.await {
+                let _ = tokio::io::copy_bidirectional(
+                    &mut TokioIo::new(caller),
+                    &mut TokioIo::new(peer),
+                )
+                .await;
+            }
+        });
+        let mut response = body(StatusCode::SWITCHING_PROTOCOLS, None, Body::empty());
+        let headers = response.headers_mut();
+        *headers = reply.into_parts().0.headers;
+        strip_hop_headers(headers);
+        headers.remove(header::CONTENT_LENGTH);
+        set_websocket_headers(headers);
+        return response;
+    }
     let (parts, incoming) = reply.into_parts();
     let mut headers = parts.headers;
     strip_hop_headers(&mut headers);
     let status = parts.status;
-    if status == StatusCode::SWITCHING_PROTOCOLS {
-        // This HTTP relay does not handle upgrades; that is a separate route.
-        return unavailable("unsupported upstream upgrade");
-    }
     if status == StatusCode::NOT_MODIFIED {
         headers.remove(header::CONTENT_TYPE);
     }
@@ -258,9 +327,38 @@ async fn exchange(
     response
 }
 
+fn websocket(headers: &HeaderMap) -> bool {
+    let mut protocols = headers.get_all(header::UPGRADE).iter();
+    protocols
+        .next()
+        .is_some_and(|v| v.as_bytes().eq_ignore_ascii_case(b"websocket"))
+        && protocols.next().is_none()
+        && headers
+            .get_all(header::CONNECTION)
+            .iter()
+            .filter_map(|value| value.to_str().ok())
+            .flat_map(|value| value.split(','))
+            .any(|token| token.trim().eq_ignore_ascii_case("upgrade"))
+}
+
+fn set_websocket_headers(headers: &mut HeaderMap) {
+    headers.insert(header::CONNECTION, HeaderValue::from_static("Upgrade"));
+    headers.insert(header::UPGRADE, HeaderValue::from_static("websocket"));
+}
+
+async fn within_deadline<F: Future>(
+    deadline: Option<Instant>,
+    future: F,
+) -> Result<F::Output, tokio::time::error::Elapsed> {
+    match deadline {
+        Some(at) => timeout_at(at, future).await,
+        None => Ok(future.await),
+    }
+}
+
 struct Upload {
     body: Limited<Body>,
-    deadline: Pin<Box<tokio::time::Sleep>>,
+    deadline: Option<Pin<Box<tokio::time::Sleep>>>,
     timed_out: Arc<AtomicBool>,
     exceeded: Arc<AtomicBool>,
 }
@@ -274,7 +372,11 @@ impl HttpBody for Upload {
         cx: &mut Context<'_>,
     ) -> Poll<Option<Result<Frame<Bytes>, Self::Error>>> {
         let this = self.get_mut();
-        if this.deadline.as_mut().poll(cx).is_ready() {
+        if this
+            .deadline
+            .as_mut()
+            .is_some_and(|timer| timer.as_mut().poll(cx).is_ready())
+        {
             this.timed_out.store(true, Ordering::Release);
             return Poll::Ready(Some(Err(io::Error::from(io::ErrorKind::TimedOut).into())));
         }
@@ -305,7 +407,7 @@ impl HttpBody for Upload {
 /// immediately. No detached producer, unbounded queue or complete CSV buffer.
 fn stream_response(
     incoming: Incoming,
-    deadline: Instant,
+    deadline: Option<Instant>,
     decode: bool,
     fixed_length: bool,
 ) -> Body {
@@ -330,7 +432,7 @@ fn stream_response(
                     }
                     continue;
                 }
-                match timeout_at(deadline, incoming.frame()).await {
+                match within_deadline(deadline, incoming.frame()).await {
                     Ok(Some(Ok(frame))) => {
                         if let Ok(data) = frame.into_data() {
                             if decoder.is_some() {

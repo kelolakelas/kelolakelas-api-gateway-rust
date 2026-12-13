@@ -10,8 +10,8 @@ use axum::{
 };
 use reqwest::{Client, Method, Response, redirect::Policy};
 use tokio::{
-    io::{AsyncBufReadExt, AsyncWriteExt, BufReader},
-    net::TcpListener,
+    io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader},
+    net::{TcpListener, TcpStream},
     process::{Child, Command},
     sync::{Notify, oneshot},
     time::timeout,
@@ -264,11 +264,139 @@ async fn public_methods_redirects_cors_and_swagger_are_wire_compatible() {
         f.request(Method::GET, "/api/v1/billing/wallet", None)
             .await
             .status(),
-        404
+        401 // Manifest route is now forwarded, but only after the tenant guard.
     );
+    for path in [
+        "/api/v1/internal/session/check",
+        "/api/v1/billing/not-mounted",
+    ] {
+        assert_eq!(f.request(Method::GET, path, None).await.status(), 404);
+    }
     signal(&mut child).await;
     assert!(exit(&mut child).await.success());
     upstream.abort();
+}
+
+async fn read_head(socket: &mut BufReader<TcpStream>) -> String {
+    timeout(Duration::from_secs(3), async {
+        let mut head = String::new();
+        loop {
+            let start = head.len();
+            assert_ne!(socket.read_line(&mut head).await.unwrap(), 0);
+            if &head[start..] == "\r\n" {
+                return head;
+            }
+        }
+    })
+    .await
+    .expect("HTTP response head")
+}
+
+#[tokio::test]
+async fn chat_upgrade_is_origin_checked_and_does_not_inherit_the_http_deadline() {
+    let peer = listener().await;
+    let f = Fixture::new(peer.local_addr().unwrap()).await;
+    let upstream = tokio::spawn(async move {
+        let (stream, _) = peer.accept().await.unwrap();
+        let mut stream = BufReader::new(stream);
+        let head = read_head(&mut stream).await.to_ascii_lowercase();
+        assert!(head.starts_with("get /api/v1/chat/ws?ticket=dummy%2bvalue http/1.1\r\n"));
+        assert!(head.contains("\r\nconnection: upgrade\r\n"));
+        assert!(head.contains("\r\nupgrade: websocket\r\n"));
+        assert!(!head.contains("x-tenant-id:") && !head.contains("x-internal-service-credential:"));
+        // Go exempts the whole WS route from the REST deadline, not just the tunnel.
+        tokio::time::sleep(Duration::from_millis(1250)).await;
+        // Send a ping in the same write as the handshake to check read-ahead.
+        stream.write_all(b"HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: websocket\r\nSec-WebSocket-Accept: s3pPLMBiTxaQ9kYGzzhZRbK+xOo=\r\nSec-WebSocket-Protocol: chat-test\r\n\r\n\x89\x01!".as_slice()).await.unwrap();
+        let mut frame = [0; 7];
+        timeout(Duration::from_secs(3), stream.read_exact(&mut frame))
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(frame, [0x8a, 0x81, 1, 2, 3, 4, b'!' ^ 1]);
+        stream.write_all(b"\x88\x02\x03\xe8").await.unwrap();
+        stream.shutdown().await.unwrap();
+        assert_eq!(
+            timeout(Duration::from_secs(2), stream.read(&mut frame))
+                .await
+                .unwrap()
+                .unwrap(),
+            0
+        );
+    });
+    let mut child = f
+        .command()
+        .env("CHAT_SERVICE_URL", format!("http://{}", f.peer))
+        .env("PROXY_UPSTREAM_TIMEOUT_SECONDS", "1")
+        .spawn()
+        .unwrap();
+    f.listening().await;
+    assert_eq!(
+        f.request(
+            Method::GET,
+            "/api/v1/chat/ws",
+            Some("https://foreign.invalid")
+        )
+        .await
+        .status(),
+        403
+    );
+    assert_eq!(
+        f.request(Method::POST, "/api/v1/chat/ws-tickets", None)
+            .await
+            .status(),
+        401
+    );
+    let mut socket = BufReader::new(TcpStream::connect(f.gateway).await.unwrap());
+    socket.write_all(b"GET /api/v1/chat/ws?ticket=dummy%2Bvalue HTTP/1.1\r\nHost: localhost\r\nConnection: keep-alive, upgrade\r\nUpgrade: websocket\r\nOrigin: http://localhost:3000\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Protocol: chat-test\r\nX-Tenant-ID: untrusted\r\nX-Internal-Service-Credential: untrusted\r\n\r\n").await.unwrap();
+    let head = read_head(&mut socket).await.to_ascii_lowercase();
+    assert!(head.starts_with("http/1.1 101 "));
+    assert!(head.contains("\r\nsec-websocket-protocol: chat-test\r\n"));
+    assert!(head.contains("\r\naccess-control-allow-origin: http://localhost:3000\r\n"));
+    let mut ping = [0; 3];
+    timeout(Duration::from_secs(2), socket.read_exact(&mut ping))
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(ping, *b"\x89\x01!");
+    tokio::time::sleep(Duration::from_millis(1100)).await;
+    socket
+        .write_all(&[0x8a, 0x81, 1, 2, 3, 4, b'!' ^ 1])
+        .await
+        .unwrap();
+    let mut close = [0; 4];
+    timeout(Duration::from_secs(2), socket.read_exact(&mut close))
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(close, *b"\x88\x02\x03\xe8");
+    assert_eq!(
+        timeout(Duration::from_secs(2), socket.read(&mut close))
+            .await
+            .unwrap()
+            .unwrap(),
+        0
+    );
+    drop(socket);
+    upstream.await.unwrap();
+    signal(&mut child).await;
+    assert!(exit(&mut child).await.success());
+}
+
+#[tokio::test]
+async fn disabled_chat_websocket_returns_the_go_error_body() {
+    let peer = listener().await;
+    let f = Fixture::new(peer.local_addr().unwrap()).await;
+    let mut child = f.command().env_remove("CHAT_SERVICE_URL").spawn().unwrap();
+    f.listening().await;
+    let response = f.request(Method::GET, "/api/v1/chat/ws", None).await;
+    assert_eq!(response.status(), 503);
+    assert_eq!(
+        response.text().await.unwrap(),
+        r#"{"status":"error","message":"Chat service is unavailable","data":null}"#
+    );
+    signal(&mut child).await;
+    assert!(exit(&mut child).await.success());
 }
 
 #[tokio::test]

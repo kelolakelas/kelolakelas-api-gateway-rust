@@ -29,7 +29,9 @@ struct Limits {
 }
 
 /// Serve until the signal arrives, then drop the listening socket and allow
-/// existing connections to finish their in-flight response within the bound.
+/// existing HTTP exchanges to finish within the bound. Upgraded connections
+/// keep relaying while HTTP drains and do not extend the shutdown, like Go's
+/// `http.Server.Shutdown` after hijack.
 pub async fn run(cfg: Config) -> Result<(), Box<dyn std::error::Error>> {
     let limits = Limits {
         header: cfg.read_header_timeout,
@@ -128,7 +130,8 @@ async fn connection(
     let conn = http1::Builder::new()
         .timer(TokioTimer::new())
         .header_read_timeout(limits.header.min(limits.idle))
-        .serve_connection(TokioIo::new(stream), service);
+        .serve_connection(TokioIo::new(stream), service)
+        .with_upgrades();
     tokio::pin!(conn);
     tokio::select! {
         _ = conn.as_mut() => {},
