@@ -1,4 +1,51 @@
 {
+  "academicIntegrationContracts": [
+    {
+      "id": "academic.integration.rollback.catalog-public",
+      "issue": "KEL-239",
+      "owner": "academic-rust"
+    },
+    {
+      "id": "academic.integration.rollback.class-config",
+      "issue": "KEL-239",
+      "owner": "academic-rust"
+    },
+    {
+      "id": "academic.integration.rollback.operational",
+      "issue": "KEL-239",
+      "owner": "academic-rust"
+    },
+    {
+      "id": "academic.integration.rollback.internal",
+      "issue": "KEL-239",
+      "owner": "academic-rust"
+    },
+    {
+      "id": "academic.integration.isolated-read-profile",
+      "issue": "KEL-239",
+      "owner": "academic-rust"
+    },
+    {
+      "id": "academic.integration.coverage-audit",
+      "issue": "KEL-239",
+      "owner": "academic-rust"
+    },
+    {
+      "id": "academic.integration.performance-record",
+      "issue": "KEL-239",
+      "owner": "academic-rust"
+    },
+    {
+      "id": "academic.integration.browser-smoke",
+      "issue": "KEL-239",
+      "owner": "academic-rust"
+    },
+    {
+      "id": "academic.integration.catalog-stale-snapshot",
+      "issue": "KEL-239",
+      "owner": "academic-rust"
+    }
+  ],
   "academicInternalContracts": [
     {
       "evidence": "cmd/server/routes.go:118",

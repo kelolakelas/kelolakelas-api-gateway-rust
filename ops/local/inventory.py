@@ -96,6 +96,18 @@ def generate(repo, revision):
             # KEL-236 owns the cutover gate measurements, not routes.
             'integrationContracts': [{'id': 'gateway.integration.' + name, 'owner': 'api-gateway-rust',
                                       'issue': 'KEL-236'} for name in INTEGRATION],
+            # KEL-239 proof IDs; route ownership and guards remain in the existing inventory.
+            'academicIntegrationContracts': [
+                {'id': 'academic.integration.rollback.catalog-public', 'issue': 'KEL-239', 'owner': 'academic-rust'},
+                {'id': 'academic.integration.rollback.class-config', 'issue': 'KEL-239', 'owner': 'academic-rust'},
+                {'id': 'academic.integration.rollback.operational', 'issue': 'KEL-239', 'owner': 'academic-rust'},
+                {'id': 'academic.integration.rollback.internal', 'issue': 'KEL-239', 'owner': 'academic-rust'},
+                {'id': 'academic.integration.isolated-read-profile', 'issue': 'KEL-239', 'owner': 'academic-rust'},
+                {'id': 'academic.integration.coverage-audit', 'issue': 'KEL-239', 'owner': 'academic-rust'},
+                {'id': 'academic.integration.performance-record', 'issue': 'KEL-239', 'owner': 'academic-rust'},
+                {'id': 'academic.integration.browser-smoke', 'issue': 'KEL-239', 'owner': 'academic-rust'},
+                {'id': 'academic.integration.catalog-stale-snapshot', 'issue': 'KEL-239', 'owner': 'academic-rust'},
+            ],
             # KEL-259 internal, credential-only Academic GETs measured directly against the service.
             'academicInternalContracts': [{'evidence': 'cmd/server/routes.go:118',
                                            'goSha': 'b5b197a062971e165b73ff9163ca4483514251ac',
