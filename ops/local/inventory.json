@@ -1,4 +1,28 @@
 {
+  "academicDirectContracts": [
+    {
+      "evidence": "cmd/server/attendance_report_routes.go:23",
+      "goSha": "b5b197a062971e165b73ff9163ca4483514251ac",
+      "guard": "jwt+tenant-direct",
+      "id": "academic.direct.attendance.bulk",
+      "issue": "KEL-264",
+      "method": "POST",
+      "owner": "academic-rust",
+      "path": "/api/v1/attendance/bulk",
+      "service": "academic"
+    },
+    {
+      "evidence": "cmd/server/attendance_report_routes.go:22",
+      "goSha": "b5b197a062971e165b73ff9163ca4483514251ac",
+      "guard": "jwt+tenant-direct",
+      "id": "academic.direct.attendance.by-session",
+      "issue": "KEL-264",
+      "method": "POST",
+      "owner": "academic-rust",
+      "path": "/api/v1/attendance/by-session",
+      "service": "academic"
+    }
+  ],
   "academicIntegrationContracts": [
     {
       "id": "academic.integration.rollback.catalog-public",
