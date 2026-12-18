@@ -116,6 +116,63 @@
       "service": "academic"
     }
   ],
+  "academicInternalWriteContracts": [
+    {
+      "evidence": "cmd/server/routes.go:121",
+      "goSha": "b5b197a062971e165b73ff9163ca4483514251ac",
+      "guard": "internal-credential",
+      "id": "academic.internal.enrollment.activate",
+      "issue": "KEL-263",
+      "method": "PUT",
+      "owner": "academic-rust",
+      "path": "/internal/enrollments/:id/activate",
+      "service": "academic"
+    },
+    {
+      "evidence": "cmd/server/routes.go:125",
+      "goSha": "b5b197a062971e165b73ff9163ca4483514251ac",
+      "guard": "internal-credential",
+      "id": "academic.internal.enrollment.end",
+      "issue": "KEL-263",
+      "method": "PUT",
+      "owner": "academic-rust",
+      "path": "/internal/enrollments/:id/end",
+      "service": "academic"
+    },
+    {
+      "evidence": "cmd/server/routes.go:122",
+      "goSha": "b5b197a062971e165b73ff9163ca4483514251ac",
+      "guard": "internal-credential",
+      "id": "academic.internal.enrollment.release",
+      "issue": "KEL-263",
+      "method": "PUT",
+      "owner": "academic-rust",
+      "path": "/internal/enrollments/:id/release",
+      "service": "academic"
+    },
+    {
+      "evidence": "cmd/server/routes.go:124",
+      "goSha": "b5b197a062971e165b73ff9163ca4483514251ac",
+      "guard": "internal-credential",
+      "id": "academic.internal.enrollment.resume",
+      "issue": "KEL-263",
+      "method": "PUT",
+      "owner": "academic-rust",
+      "path": "/internal/enrollments/:id/resume",
+      "service": "academic"
+    },
+    {
+      "evidence": "cmd/server/routes.go:123",
+      "goSha": "b5b197a062971e165b73ff9163ca4483514251ac",
+      "guard": "internal-credential",
+      "id": "academic.internal.enrollment.suspend",
+      "issue": "KEL-263",
+      "method": "PUT",
+      "owner": "academic-rust",
+      "path": "/internal/enrollments/:id/suspend",
+      "service": "academic"
+    }
+  ],
   "configuration": {
     "keys": [
       "ACADEMIC_SERVICE_URL",
