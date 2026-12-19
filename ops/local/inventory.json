@@ -173,6 +173,56 @@
       "service": "academic"
     }
   ],
+  "academicWorkerContracts": [
+    {
+      "evidence": "cmd/server/routes.go:120",
+      "goSha": "b5b197a062971e165b73ff9163ca4483514251ac",
+      "guard": "internal-credential",
+      "id": "academic.internal.private-request-chat.requeue",
+      "issue": "KEL-267",
+      "kind": "internal",
+      "method": "POST",
+      "owner": "academic-rust",
+      "path": "/internal/private-request-chat/deliveries/:id/requeue",
+      "service": "academic"
+    },
+    {
+      "evidence": "internal/usecase/parent_notification_worker.go",
+      "goSha": "b5b197a062971e165b73ff9163ca4483514251ac",
+      "id": "academic.worker.parent-notification",
+      "issue": "KEL-267",
+      "kind": "worker",
+      "owner": "academic-rust",
+      "service": "academic"
+    },
+    {
+      "evidence": "internal/usecase/private_chat.go",
+      "goSha": "b5b197a062971e165b73ff9163ca4483514251ac",
+      "id": "academic.worker.private-request-chat",
+      "issue": "KEL-267",
+      "kind": "worker",
+      "owner": "academic-rust",
+      "service": "academic"
+    },
+    {
+      "evidence": "internal/usecase/session_generation_worker.go",
+      "goSha": "b5b197a062971e165b73ff9163ca4483514251ac",
+      "id": "academic.worker.session-generation",
+      "issue": "KEL-267",
+      "kind": "worker",
+      "owner": "academic-rust",
+      "service": "academic"
+    },
+    {
+      "evidence": "internal/usecase/session_reminder_worker.go",
+      "goSha": "b5b197a062971e165b73ff9163ca4483514251ac",
+      "id": "academic.worker.session-reminder",
+      "issue": "KEL-267",
+      "kind": "worker",
+      "owner": "academic-rust",
+      "service": "academic"
+    }
+  ],
   "configuration": {
     "keys": [
       "ACADEMIC_SERVICE_URL",
