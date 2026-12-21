@@ -223,6 +223,41 @@
       "service": "academic"
     }
   ],
+  "chatInternalContracts": [
+    {
+      "evidence": "cmd/server/main.go:115",
+      "goSha": "2ddc1be448accd14353ec82a534e4eab6d2faa03",
+      "guard": "internal-credential",
+      "id": "chat.internal.notifications",
+      "issue": "KEL-253",
+      "method": "POST",
+      "owner": "chat-rust",
+      "path": "/internal/notifications",
+      "service": "chat"
+    },
+    {
+      "evidence": "cmd/server/main.go:117",
+      "goSha": "2ddc1be448accd14353ec82a534e4eab6d2faa03",
+      "guard": "internal-credential",
+      "id": "chat.internal.private-request-events",
+      "issue": "KEL-253",
+      "method": "POST",
+      "owner": "chat-rust",
+      "path": "/internal/private-request-events",
+      "service": "chat"
+    },
+    {
+      "evidence": "cmd/server/main.go:116",
+      "goSha": "2ddc1be448accd14353ec82a534e4eab6d2faa03",
+      "guard": "internal-credential",
+      "id": "chat.internal.schedule-request-payment-links",
+      "issue": "KEL-253",
+      "method": "POST",
+      "owner": "chat-rust",
+      "path": "/internal/schedule-request-payment-links",
+      "service": "chat"
+    }
+  ],
   "configuration": {
     "keys": [
       "ACADEMIC_SERVICE_URL",
