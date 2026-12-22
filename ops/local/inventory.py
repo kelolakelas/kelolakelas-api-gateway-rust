@@ -75,6 +75,8 @@ def generate(repo, revision):
                         'errors': ['401/403 guard', '413 body limit', '502 upstream', '504 timeout']})
         if entries[-1]['id'] in ('gateway.http.get.bc60aff0edd71c38', 'gateway.http.post.bc60aff0edd71c38', 'gateway.http.get.0cb42da8eb0ffe03', 'gateway.http.get.cb3ac598036759d0', 'gateway.http.post.cb3ac598036759d0', 'gateway.http.post.94e2c3c299280e16'):
             entries[-1]['issue'] = 'KEL-246'
+        if entries[-1]['id'] in ('gateway.http.post.f75abcd655a6d414', 'gateway.http.get.bd8aa576a35f14f7'):
+            entries[-1]['issue'] = 'KEL-254'
         if route in LOCAL:
             rust_source, io, state = LOCAL[route]
             entries[-1].update(rustSource=rust_source, state=state)
