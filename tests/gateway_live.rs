@@ -650,8 +650,14 @@ async fn sigterm_stops_accepting_and_finishes_live_readiness() {
         .await
         .expect("live probe entered configured peer");
     signal(&mut child).await;
+    // Linux can drop a SYN sent while the listener closes and retries it only
+    // after about 1 s, so bound each attempt and connect afresh. A timed-out
+    // attempt proves nothing; only a connection error does.
     timeout(Duration::from_millis(500), async {
-        while tokio::net::TcpStream::connect(address).await.is_ok() {
+        while !matches!(
+            timeout(Duration::from_millis(50), TcpStream::connect(address)).await,
+            Ok(Err(_))
+        ) {
             tokio::time::sleep(Duration::from_millis(5)).await;
         }
     })
