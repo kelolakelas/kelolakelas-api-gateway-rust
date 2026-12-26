@@ -178,6 +178,8 @@ fn service_leaf_inputs_match_owned_inventory() {
         ("KEL-256", "contracts", "billing-server"),
         ("KEL-278", "grpcContracts", "identity-server"),
         ("KEL-261", "contracts", "billing-server"),
+        ("KEL-255", "contracts", "identity-server"),
+        ("KEL-265", "contracts", "billing-server"),
         ("KEL-252", "contracts", "identity-server"),
         ("KEL-260", "billingInvoiceContracts", "billing-server"),
     ] {
@@ -199,6 +201,19 @@ fn service_leaf_inputs_match_owned_inventory() {
             .filter(|row| row["issue"] == issue)
             .map(|row| &row["id"])
             .collect();
+        if issue == "KEL-265" {
+            ids.extend(
+                inventory["billingCallbackContracts"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|row| &row["id"]),
+            );
+            assert_eq!(ids.len(), 2);
+        }
+        if issue == "KEL-255" {
+            assert_eq!(ids.len(), 25);
+        }
         if issue == "KEL-261" {
             ids.extend(
                 inventory["billingInternalContracts"]

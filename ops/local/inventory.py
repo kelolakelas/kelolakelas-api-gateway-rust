@@ -97,6 +97,13 @@ def generate(repo, revision):
             '/api/v1/platform/me',
         ):
             entries[-1]['issue'] = 'KEL-252'
+        if downstream == 'identity' and route.startswith((
+            '/api/v1/tenants/', '/api/v1/tenant/', '/api/v1/invitations',
+            '/api/v1/members', '/api/v1/tutors', '/api/v1/permissions', '/api/v1/roles',
+        )):
+            entries[-1]['issue'] = 'KEL-255'
+        if route == '/api/v1/billing/webhooks/duitku':
+            entries[-1]['issue'] = 'KEL-265'
         if route in LOCAL:
             rust_source, io, state = LOCAL[route]
             entries[-1].update(rustSource=rust_source, state=state)
@@ -312,6 +319,12 @@ def generate(repo, revision):
                     ('transactions', 'transactions'), ('transactions.cancel', 'transactions/cancel'),
                     ('voucher-preview', 'vouchers/preview'), ('private-request-invoice', 'private-request-invoice'),
                 )
+            ],
+            'billingCallbackContracts': [
+                {'id': 'billing.internal.reconciliations.requeue', 'method': 'POST',
+                 'path': '/internal/billing/reconciliations/requeue', 'owner': 'billing-rust',
+                 'issue': 'KEL-265', 'guard': 'internal-credential', 'service': 'billing',
+                 'goSha': pins['KEL-261']['go'], 'evidence': 'cmd/server/routes.go:115'},
             ],
             'configuration': {'source': config_path, 'keys': keys},
             'runtime': {'source': 'cmd/server/main.go', 'workers': [], 'migrations': [],
