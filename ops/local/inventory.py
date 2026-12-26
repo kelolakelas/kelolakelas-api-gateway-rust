@@ -83,6 +83,12 @@ def generate(repo, revision):
             '/api/v1/billing/wallet', '/api/v1/billing/ledger',
         ):
             entries[-1]['issue'] = 'KEL-256'
+        if method == 'GET' and route in (
+            '/api/v1/billing/bank-accounts', '/api/v1/billing/vouchers',
+            '/api/v1/billing/vouchers/:id', '/api/v1/billing/withdrawals',
+            '/api/v1/billing/withdrawals/:id', '/api/v1/platform/withdrawals',
+        ):
+            entries[-1]['issue'] = 'KEL-261'
         if route in LOCAL:
             rust_source, io, state = LOCAL[route]
             entries[-1].update(rustSource=rust_source, state=state)
@@ -91,6 +97,14 @@ def generate(repo, revision):
     config_path = 'internal/config/config.go'
     config = git('show', sha + ':' + config_path)
     keys = sorted(set(re.findall(r'mapstructure:"([A-Z0-9_]+)"', config)))
+    fixture = Path(__file__).resolve().parent / 'operators'
+    descriptor = (fixture / 'identity.rpc.json').read_bytes()
+    pins = json.loads((fixture / 'pins.json').read_text())
+    if hashlib.sha256(descriptor).hexdigest() != pins['KEL-278']['descriptorSha256']:
+        raise ValueError('Identity RPC descriptor pin mismatch')
+    rpc = json.loads(descriptor)
+    if rpc['goSha'] != pins['KEL-278']['go']:
+        raise ValueError('Identity Go revision mismatch')
     return {'version': 'kel.contract-inventory/v1', 'goSha': sha,
             'contracts': entries,
             # KEL-248 owns cross-cutting middleware behavior, not routes; the
@@ -254,6 +268,26 @@ def generate(repo, revision):
                     ('config', 'internal/config/config.go'), ('pool', 'pkg/database/db.go'),
                     ('logging', 'internal/delivery/http/middleware/request_log.go'),
                     ('descriptor', 'pkg/proto/tenant/tenant.pb.go'),
+                )
+            ],
+            'grpcContracts': [
+                dict(method, id='gateway.grpc.' + method['path'].split('/')[-1] + '.' +
+                     hashlib.sha256(method['path'].encode()).hexdigest()[:16],
+                     owner=rpc['owner'], issue='KEL-278', goSha=rpc['goSha'],
+                     evidence='ops/local/operators/identity.rpc.json')
+                for method in rpc['methods']
+            ],
+            'billingInternalContracts': [
+                {'id': 'billing.internal.' + name, 'path': '/internal/billing/' + path,
+                 'method': verb, 'owner': 'billing-rust', 'issue': 'KEL-261',
+                 'goSha': pins['KEL-261']['go'], 'guard': 'internal-credential',
+                 'evidence': 'cmd/server/routes.go', 'service': 'billing',
+                 'coverage': 'go-only' if verb == 'POST' else 'go-rust'}
+                for name, path, verb in (
+                    ('reconciliations', 'reconciliations', 'GET'),
+                    ('subscription-lifecycle', 'subscription-lifecycle', 'GET'),
+                    ('voucher-preview', 'vouchers/preview', 'POST'),
+                    ('private-request-invoice', 'private-request-invoice', 'POST'),
                 )
             ],
             'configuration': {'source': config_path, 'keys': keys},

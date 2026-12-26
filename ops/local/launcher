@@ -13,6 +13,12 @@ if [ "$operation" = integration-inputs ]; then
 fi
 if [ "$operation" = leaf-inputs ]; then
     case "$5" in
+    278)
+    printf '%s\n' '{"version":"kel.leaf-inputs/v1","issue":"KEL-278","binary":"identity-server","contracts":["gateway.grpc.ValidateTenantStatus.8f1f9e90ff50153e","gateway.grpc.GetTenantPublicInfo.c5e0bd440b891a2a","gateway.grpc.CheckPermission.2a5e466b34898de7","gateway.grpc.CheckActiveMembership.7dbd1bf805dcd9ae","gateway.grpc.GetPublicCatalogPolicy.e2b501b5ea27f745","gateway.grpc.GetPlatformFeePolicy.eb1722b145e30250","gateway.grpc.CheckActive.86cac978879380fa"]}'
+    ;;
+    261)
+    printf '%s\n' '{"version":"kel.leaf-inputs/v1","issue":"KEL-261","binary":"billing-server","contracts":["gateway.http.get.cba35342d1430d48","gateway.http.get.b1d3177c6c7a3f72","gateway.http.get.ecc57e51b9f9b908","gateway.http.get.81ef924df5b6d9e4","gateway.http.get.4044ae7e09327235","gateway.http.get.3cb448433df6cce5","billing.internal.reconciliations","billing.internal.subscription-lifecycle","billing.internal.voucher-preview","billing.internal.private-request-invoice"]}'
+    ;;
     243)
     printf '%s\n' '{"version":"kel.leaf-inputs/v1","issue":"KEL-243","binary":"identity-server","contracts":["identity.runtime.health","identity.runtime.ready","identity.runtime.grpc","identity.runtime.listeners","identity.runtime.timeouts","identity.runtime.drain","identity.runtime.config","identity.runtime.pool","identity.runtime.logging","identity.runtime.descriptor"]}'
     ;;
@@ -31,7 +37,7 @@ if [ "$operation" = leaf-inputs ]; then
     251)
     printf '%s\n' '{"version":"kel.leaf-inputs/v1","issue":"KEL-251","binary":"kel-gateway","contracts":["gateway.ws.ticket.issue","gateway.ws.upgrade","gateway.ws.origin","gateway.ws.ticket.unauthorized","gateway.ws.ticket.replay","gateway.ws.ticket.expired","gateway.ws.frames","gateway.ws.close","gateway.ws.cancellation","gateway.ws.backpressure","gateway.ws.deadline","gateway.ws.drain","gateway.ws.logs","gateway.ws.chat.unconfigured","gateway.cutover.manifest","gateway.cutover.listener-switch"]}'
     ;;
-    *) fail 'leaf-inputs is declared only for 243, 245, 248, 250, 251 and 256';;
+    *) fail 'leaf-inputs is declared only for 243, 245, 248, 250, 251, 256, 261 and 278';;
     esac
     exit 0
 fi

@@ -223,6 +223,56 @@
       "service": "academic"
     }
   ],
+  "billingInternalContracts": [
+    {
+      "coverage": "go-rust",
+      "evidence": "cmd/server/routes.go",
+      "goSha": "147226cd1640d2baa21eb80302303cbdb48e3232",
+      "guard": "internal-credential",
+      "id": "billing.internal.reconciliations",
+      "issue": "KEL-261",
+      "method": "GET",
+      "owner": "billing-rust",
+      "path": "/internal/billing/reconciliations",
+      "service": "billing"
+    },
+    {
+      "coverage": "go-rust",
+      "evidence": "cmd/server/routes.go",
+      "goSha": "147226cd1640d2baa21eb80302303cbdb48e3232",
+      "guard": "internal-credential",
+      "id": "billing.internal.subscription-lifecycle",
+      "issue": "KEL-261",
+      "method": "GET",
+      "owner": "billing-rust",
+      "path": "/internal/billing/subscription-lifecycle",
+      "service": "billing"
+    },
+    {
+      "coverage": "go-only",
+      "evidence": "cmd/server/routes.go",
+      "goSha": "147226cd1640d2baa21eb80302303cbdb48e3232",
+      "guard": "internal-credential",
+      "id": "billing.internal.voucher-preview",
+      "issue": "KEL-261",
+      "method": "POST",
+      "owner": "billing-rust",
+      "path": "/internal/billing/vouchers/preview",
+      "service": "billing"
+    },
+    {
+      "coverage": "go-only",
+      "evidence": "cmd/server/routes.go",
+      "goSha": "147226cd1640d2baa21eb80302303cbdb48e3232",
+      "guard": "internal-credential",
+      "id": "billing.internal.private-request-invoice",
+      "issue": "KEL-261",
+      "method": "POST",
+      "owner": "billing-rust",
+      "path": "/internal/billing/private-request-invoice",
+      "service": "billing"
+    }
+  ],
   "chatInternalContracts": [
     {
       "evidence": "cmd/server/main.go:115",
@@ -1113,6 +1163,7 @@
       "guard": "jwt+session+platform",
       "id": "gateway.http.get.cba35342d1430d48",
       "io": "HTTP request/response; upstream-owned payload",
+      "issue": "KEL-261",
       "method": "GET",
       "owner": "billing-rust",
       "path": "/api/v1/platform/withdrawals",
@@ -2867,6 +2918,7 @@
       "guard": "jwt+session+tenant",
       "id": "gateway.http.get.b1d3177c6c7a3f72",
       "io": "HTTP request/response; upstream-owned payload",
+      "issue": "KEL-261",
       "method": "GET",
       "owner": "billing-rust",
       "path": "/api/v1/billing/bank-accounts",
@@ -2981,6 +3033,7 @@
       "guard": "jwt+session+tenant",
       "id": "gateway.http.get.ecc57e51b9f9b908",
       "io": "HTTP request/response; upstream-owned payload",
+      "issue": "KEL-261",
       "method": "GET",
       "owner": "billing-rust",
       "path": "/api/v1/billing/withdrawals",
@@ -3000,6 +3053,7 @@
       "guard": "jwt+session+tenant",
       "id": "gateway.http.get.81ef924df5b6d9e4",
       "io": "HTTP request/response; upstream-owned payload",
+      "issue": "KEL-261",
       "method": "GET",
       "owner": "billing-rust",
       "path": "/api/v1/billing/withdrawals/:id",
@@ -3038,6 +3092,7 @@
       "guard": "jwt+session+tenant",
       "id": "gateway.http.get.4044ae7e09327235",
       "io": "HTTP request/response; upstream-owned payload",
+      "issue": "KEL-261",
       "method": "GET",
       "owner": "billing-rust",
       "path": "/api/v1/billing/vouchers",
@@ -3076,6 +3131,7 @@
       "guard": "jwt+session+tenant",
       "id": "gateway.http.get.3cb448433df6cce5",
       "io": "HTTP request/response; upstream-owned payload",
+      "issue": "KEL-261",
       "method": "GET",
       "owner": "billing-rust",
       "path": "/api/v1/billing/vouchers/:id",
@@ -3274,6 +3330,78 @@
     }
   ],
   "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+  "grpcContracts": [
+    {
+      "evidence": "ops/local/operators/identity.rpc.json",
+      "goSha": "b38991a1c95295262061973f97867901958c135c",
+      "id": "gateway.grpc.ValidateTenantStatus.8f1f9e90ff50153e",
+      "input": "tenant.ValidateTenantRequest",
+      "issue": "KEL-278",
+      "output": "tenant.ValidateTenantResponse",
+      "owner": "identity-rust",
+      "path": "/tenant.TenantService/ValidateTenantStatus"
+    },
+    {
+      "evidence": "ops/local/operators/identity.rpc.json",
+      "goSha": "b38991a1c95295262061973f97867901958c135c",
+      "id": "gateway.grpc.GetTenantPublicInfo.c5e0bd440b891a2a",
+      "input": "tenant.TenantPublicInfoRequest",
+      "issue": "KEL-278",
+      "output": "tenant.TenantPublicInfoResponse",
+      "owner": "identity-rust",
+      "path": "/tenant.TenantService/GetTenantPublicInfo"
+    },
+    {
+      "evidence": "ops/local/operators/identity.rpc.json",
+      "goSha": "b38991a1c95295262061973f97867901958c135c",
+      "id": "gateway.grpc.CheckPermission.2a5e466b34898de7",
+      "input": "google.protobuf.Struct",
+      "issue": "KEL-278",
+      "output": "google.protobuf.Struct",
+      "owner": "identity-rust",
+      "path": "/tenant.PermissionService/CheckPermission"
+    },
+    {
+      "evidence": "ops/local/operators/identity.rpc.json",
+      "goSha": "b38991a1c95295262061973f97867901958c135c",
+      "id": "gateway.grpc.CheckActiveMembership.7dbd1bf805dcd9ae",
+      "input": "google.protobuf.Struct",
+      "issue": "KEL-278",
+      "output": "google.protobuf.Struct",
+      "owner": "identity-rust",
+      "path": "/tenant.MembershipService/CheckActiveMembership"
+    },
+    {
+      "evidence": "ops/local/operators/identity.rpc.json",
+      "goSha": "b38991a1c95295262061973f97867901958c135c",
+      "id": "gateway.grpc.GetPublicCatalogPolicy.e2b501b5ea27f745",
+      "input": "google.protobuf.Struct",
+      "issue": "KEL-278",
+      "output": "google.protobuf.Struct",
+      "owner": "identity-rust",
+      "path": "/tenant.CatalogPolicyService/GetPublicCatalogPolicy"
+    },
+    {
+      "evidence": "ops/local/operators/identity.rpc.json",
+      "goSha": "b38991a1c95295262061973f97867901958c135c",
+      "id": "gateway.grpc.GetPlatformFeePolicy.eb1722b145e30250",
+      "input": "google.protobuf.Struct",
+      "issue": "KEL-278",
+      "output": "google.protobuf.Struct",
+      "owner": "identity-rust",
+      "path": "/tenant.FeePolicyService/GetPlatformFeePolicy"
+    },
+    {
+      "evidence": "ops/local/operators/identity.rpc.json",
+      "goSha": "b38991a1c95295262061973f97867901958c135c",
+      "id": "gateway.grpc.CheckActive.86cac978879380fa",
+      "input": "google.protobuf.Struct",
+      "issue": "KEL-278",
+      "output": "google.protobuf.Struct",
+      "owner": "identity-rust",
+      "path": "/tenant.PlatformAdminService/CheckActive"
+    }
+  ],
   "identityRuntimeContracts": [
     {
       "evidence": "cmd/server/health.go",
