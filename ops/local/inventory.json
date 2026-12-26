@@ -2728,6 +2728,7 @@
       "guard": "jwt+session+tenant",
       "id": "gateway.http.get.e3bd50e0f8ea6226",
       "io": "HTTP request/response; upstream-owned payload",
+      "issue": "KEL-256",
       "method": "GET",
       "owner": "billing-rust",
       "path": "/api/v1/billing/transactions",
@@ -2747,6 +2748,7 @@
       "guard": "jwt+session+tenant",
       "id": "gateway.http.get.6077b68881f02dc8",
       "io": "HTTP request/response; upstream-owned payload",
+      "issue": "KEL-256",
       "method": "GET",
       "owner": "billing-rust",
       "path": "/api/v1/billing/transactions/summary",
@@ -2766,6 +2768,7 @@
       "guard": "jwt+session+tenant",
       "id": "gateway.http.get.388e6f6f369e285e",
       "io": "HTTP request/response; upstream-owned payload",
+      "issue": "KEL-256",
       "method": "GET",
       "owner": "billing-rust",
       "path": "/api/v1/billing/transactions/export",
@@ -2785,6 +2788,7 @@
       "guard": "jwt+session+tenant",
       "id": "gateway.http.get.c9200c303079023d",
       "io": "HTTP request/response; upstream-owned payload",
+      "issue": "KEL-256",
       "method": "GET",
       "owner": "billing-rust",
       "path": "/api/v1/billing/transactions/:id",
@@ -2823,6 +2827,7 @@
       "guard": "jwt+session+tenant",
       "id": "gateway.http.get.9eac89bb8182a465",
       "io": "HTTP request/response; upstream-owned payload",
+      "issue": "KEL-256",
       "method": "GET",
       "owner": "billing-rust",
       "path": "/api/v1/billing/wallet",
@@ -2842,6 +2847,7 @@
       "guard": "jwt+session+tenant",
       "id": "gateway.http.get.699e13e98f558bee",
       "io": "HTTP request/response; upstream-owned payload",
+      "issue": "KEL-256",
       "method": "GET",
       "owner": "billing-rust",
       "path": "/api/v1/billing/ledger",
@@ -3268,6 +3274,78 @@
     }
   ],
   "goSha": "eb446bfebd97b1d1f37b790df1806c5242c86823",
+  "identityRuntimeContracts": [
+    {
+      "evidence": "cmd/server/health.go",
+      "goSha": "b38991a1c95295262061973f97867901958c135c",
+      "id": "identity.runtime.health",
+      "issue": "KEL-243",
+      "owner": "identity-rust"
+    },
+    {
+      "evidence": "cmd/server/readiness.go",
+      "goSha": "b38991a1c95295262061973f97867901958c135c",
+      "id": "identity.runtime.ready",
+      "issue": "KEL-243",
+      "owner": "identity-rust"
+    },
+    {
+      "evidence": "cmd/server/main.go:226",
+      "goSha": "b38991a1c95295262061973f97867901958c135c",
+      "id": "identity.runtime.grpc",
+      "issue": "KEL-243",
+      "owner": "identity-rust"
+    },
+    {
+      "evidence": "cmd/server/main.go:214",
+      "goSha": "b38991a1c95295262061973f97867901958c135c",
+      "id": "identity.runtime.listeners",
+      "issue": "KEL-243",
+      "owner": "identity-rust"
+    },
+    {
+      "evidence": "cmd/server/lifecycle.go",
+      "goSha": "b38991a1c95295262061973f97867901958c135c",
+      "id": "identity.runtime.timeouts",
+      "issue": "KEL-243",
+      "owner": "identity-rust"
+    },
+    {
+      "evidence": "cmd/server/lifecycle.go",
+      "goSha": "b38991a1c95295262061973f97867901958c135c",
+      "id": "identity.runtime.drain",
+      "issue": "KEL-243",
+      "owner": "identity-rust"
+    },
+    {
+      "evidence": "internal/config/config.go",
+      "goSha": "b38991a1c95295262061973f97867901958c135c",
+      "id": "identity.runtime.config",
+      "issue": "KEL-243",
+      "owner": "identity-rust"
+    },
+    {
+      "evidence": "pkg/database/db.go",
+      "goSha": "b38991a1c95295262061973f97867901958c135c",
+      "id": "identity.runtime.pool",
+      "issue": "KEL-243",
+      "owner": "identity-rust"
+    },
+    {
+      "evidence": "internal/delivery/http/middleware/request_log.go",
+      "goSha": "b38991a1c95295262061973f97867901958c135c",
+      "id": "identity.runtime.logging",
+      "issue": "KEL-243",
+      "owner": "identity-rust"
+    },
+    {
+      "evidence": "pkg/proto/tenant/tenant.pb.go",
+      "goSha": "b38991a1c95295262061973f97867901958c135c",
+      "id": "identity.runtime.descriptor",
+      "issue": "KEL-243",
+      "owner": "identity-rust"
+    }
+  ],
   "integrationContracts": [
     {
       "id": "gateway.integration.drain-active-http",

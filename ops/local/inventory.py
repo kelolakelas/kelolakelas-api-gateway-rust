@@ -77,6 +77,12 @@ def generate(repo, revision):
             entries[-1]['issue'] = 'KEL-246'
         if entries[-1]['id'] in ('gateway.http.post.f75abcd655a6d414', 'gateway.http.get.bd8aa576a35f14f7'):
             entries[-1]['issue'] = 'KEL-254'
+        if method == 'GET' and route in (
+            '/api/v1/billing/transactions', '/api/v1/billing/transactions/:id',
+            '/api/v1/billing/transactions/summary', '/api/v1/billing/transactions/export',
+            '/api/v1/billing/wallet', '/api/v1/billing/ledger',
+        ):
+            entries[-1]['issue'] = 'KEL-256'
         if route in LOCAL:
             rust_source, io, state = LOCAL[route]
             entries[-1].update(rustSource=rust_source, state=state)
@@ -236,6 +242,19 @@ def generate(repo, revision):
                  'guard': 'internal-credential', 'id': 'chat.internal.schedule-request-payment-links',
                  'issue': 'KEL-253', 'method': 'POST', 'owner': 'chat-rust',
                  'path': '/internal/schedule-request-payment-links', 'service': 'chat'},
+            ],
+            'identityRuntimeContracts': [
+                {'id': 'identity.runtime.' + name, 'owner': 'identity-rust',
+                 'goSha': 'b38991a1c95295262061973f97867901958c135c',
+                 'issue': 'KEL-243', 'evidence': source}
+                for name, source in (
+                    ('health', 'cmd/server/health.go'), ('ready', 'cmd/server/readiness.go'),
+                    ('grpc', 'cmd/server/main.go:226'), ('listeners', 'cmd/server/main.go:214'),
+                    ('timeouts', 'cmd/server/lifecycle.go'), ('drain', 'cmd/server/lifecycle.go'),
+                    ('config', 'internal/config/config.go'), ('pool', 'pkg/database/db.go'),
+                    ('logging', 'internal/delivery/http/middleware/request_log.go'),
+                    ('descriptor', 'pkg/proto/tenant/tenant.pb.go'),
+                )
             ],
             'configuration': {'source': config_path, 'keys': keys},
             'runtime': {'source': 'cmd/server/main.go', 'workers': [], 'migrations': [],
