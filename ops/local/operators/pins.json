@@ -1,0 +1,13 @@
+{
+  "KEL-278": {
+    "go": "b38991a1c95295262061973f97867901958c135c",
+    "rust": "fa9107fff8639a6e4beee8fa36ea18ff0a063955",
+    "descriptorSha256": "0e10d00059983d86b137675f48d4ff540783c62b5922cce0677f792ca772a486"
+  },
+  "KEL-261": {
+    "go": "147226cd1640d2baa21eb80302303cbdb48e3232",
+    "rust": "e4e4ad280dfa2d6f51a4c2c8313bc31e2dcf4bce"
+  },
+  "academicGo": "b5b197a062971e165b73ff9163ca4483514251ac",
+  "chatGo": "2ddc1be448accd14353ec82a534e4eab6d2faa03"
+}

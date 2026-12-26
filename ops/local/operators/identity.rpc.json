@@ -1,0 +1,42 @@
+{
+  "owner": "identity-rust",
+  "goSha": "b38991a1c95295262061973f97867901958c135c",
+  "tenantDescriptor": "801ea85a74e01c1e1de6481e493e5324e6af7337bf82d360395a39c50c08c830",
+  "methods": [
+    {
+      "path": "/tenant.TenantService/ValidateTenantStatus",
+      "input": "tenant.ValidateTenantRequest",
+      "output": "tenant.ValidateTenantResponse"
+    },
+    {
+      "path": "/tenant.TenantService/GetTenantPublicInfo",
+      "input": "tenant.TenantPublicInfoRequest",
+      "output": "tenant.TenantPublicInfoResponse"
+    },
+    {
+      "path": "/tenant.PermissionService/CheckPermission",
+      "input": "google.protobuf.Struct",
+      "output": "google.protobuf.Struct"
+    },
+    {
+      "path": "/tenant.MembershipService/CheckActiveMembership",
+      "input": "google.protobuf.Struct",
+      "output": "google.protobuf.Struct"
+    },
+    {
+      "path": "/tenant.CatalogPolicyService/GetPublicCatalogPolicy",
+      "input": "google.protobuf.Struct",
+      "output": "google.protobuf.Struct"
+    },
+    {
+      "path": "/tenant.FeePolicyService/GetPlatformFeePolicy",
+      "input": "google.protobuf.Struct",
+      "output": "google.protobuf.Struct"
+    },
+    {
+      "path": "/tenant.PlatformAdminService/CheckActive",
+      "input": "google.protobuf.Struct",
+      "output": "google.protobuf.Struct"
+    }
+  ]
+}

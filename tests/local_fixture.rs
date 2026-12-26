@@ -176,6 +176,8 @@ fn service_leaf_inputs_match_owned_inventory() {
     for (issue, section, binary) in [
         ("KEL-243", "identityRuntimeContracts", "identity-server"),
         ("KEL-256", "contracts", "billing-server"),
+        ("KEL-278", "grpcContracts", "identity-server"),
+        ("KEL-261", "contracts", "billing-server"),
     ] {
         let line = launcher
             .lines()
@@ -188,13 +190,26 @@ fn service_leaf_inputs_match_owned_inventory() {
                 .as_str(),
         )
         .unwrap();
-        let ids: Vec<_> = inventory[section]
+        let mut ids: Vec<_> = inventory[section]
             .as_array()
             .unwrap()
             .iter()
             .filter(|row| row["issue"] == issue)
             .map(|row| &row["id"])
             .collect();
+        if issue == "KEL-261" {
+            ids.extend(
+                inventory["billingInternalContracts"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|row| &row["id"]),
+            );
+            assert_eq!(ids.len(), 10);
+        }
+        if issue == "KEL-278" {
+            assert_eq!(ids.len(), 7);
+        }
         assert_eq!(inputs["binary"], binary);
         assert_eq!(inputs["contracts"], serde_json::json!(ids));
     }
