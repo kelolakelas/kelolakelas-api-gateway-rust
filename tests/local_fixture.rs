@@ -166,3 +166,36 @@ fn launcher_is_executable_and_not_a_symlink() {
     assert!(meta.is_file());
     assert_ne!(meta.permissions().mode() & 0o111, 0);
 }
+
+#[test]
+fn service_leaf_inputs_match_owned_inventory() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("ops/local");
+    let inventory: serde_json::Value =
+        serde_json::from_slice(&fs::read(root.join("inventory.json")).unwrap()).unwrap();
+    let launcher = fs::read_to_string(root.join("launcher")).unwrap();
+    for (issue, section, binary) in [
+        ("KEL-243", "identityRuntimeContracts", "identity-server"),
+        ("KEL-256", "contracts", "billing-server"),
+    ] {
+        let line = launcher
+            .lines()
+            .find(|line| line.contains(&format!("\"issue\":\"{issue}\"")))
+            .unwrap();
+        let inputs: serde_json::Value = serde_json::from_str(
+            line.split_once(" '{")
+                .map(|(_, json)| format!("{{{}", json.trim_end_matches('\'')))
+                .unwrap()
+                .as_str(),
+        )
+        .unwrap();
+        let ids: Vec<_> = inventory[section]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|row| row["issue"] == issue)
+            .map(|row| &row["id"])
+            .collect();
+        assert_eq!(inputs["binary"], binary);
+        assert_eq!(inputs["contracts"], serde_json::json!(ids));
+    }
+}
