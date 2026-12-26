@@ -89,6 +89,14 @@ def generate(repo, revision):
             '/api/v1/billing/withdrawals/:id', '/api/v1/platform/withdrawals',
         ):
             entries[-1]['issue'] = 'KEL-261'
+        if route in (
+            '/api/v1/auth/register', '/api/v1/auth/login', '/api/v1/auth/memberships',
+            '/api/v1/auth/tenant', '/api/v1/auth/password-reset/request',
+            '/api/v1/auth/password-reset/confirm', '/api/v1/platform/auth/login',
+            '/api/v1/platform/auth/challenge', '/api/v1/platform/auth/verify',
+            '/api/v1/platform/me',
+        ):
+            entries[-1]['issue'] = 'KEL-252'
         if route in LOCAL:
             rust_source, io, state = LOCAL[route]
             entries[-1].update(rustSource=rust_source, state=state)
@@ -282,12 +290,27 @@ def generate(repo, revision):
                  'method': verb, 'owner': 'billing-rust', 'issue': 'KEL-261',
                  'goSha': pins['KEL-261']['go'], 'guard': 'internal-credential',
                  'evidence': 'cmd/server/routes.go', 'service': 'billing',
-                 'coverage': 'go-only' if verb == 'POST' else 'go-rust'}
+                 'coverage': 'go-rust'}
                 for name, path, verb in (
                     ('reconciliations', 'reconciliations', 'GET'),
                     ('subscription-lifecycle', 'subscription-lifecycle', 'GET'),
-                    ('voucher-preview', 'vouchers/preview', 'POST'),
-                    ('private-request-invoice', 'private-request-invoice', 'POST'),
+                )
+            ],
+            'identityInternalContracts': [
+                {'id': 'identity.internal.session-check', 'method': 'GET',
+                 'path': '/api/v1/internal/session/check', 'owner': 'identity-rust',
+                 'issue': 'KEL-252', 'guard': 'bearer', 'service': 'identity',
+                 'goSha': rpc['goSha'], 'evidence': 'cmd/server/main.go:150'},
+            ],
+            'billingInvoiceContracts': [
+                {'id': 'billing.internal.' + name, 'path': '/internal/billing/' + path,
+                 'method': 'POST', 'owner': 'billing-rust', 'issue': 'KEL-260',
+                 'guard': 'internal-credential', 'service': 'billing',
+                 'goSha': pins['KEL-261']['go'], 'evidence': 'cmd/server/routes.go',
+                 'priorGoCapture': 'KEL-261' if name in ('voucher-preview','private-request-invoice') else None}
+                for name, path in (
+                    ('transactions', 'transactions'), ('transactions.cancel', 'transactions/cancel'),
+                    ('voucher-preview', 'vouchers/preview'), ('private-request-invoice', 'private-request-invoice'),
                 )
             ],
             'configuration': {'source': config_path, 'keys': keys},

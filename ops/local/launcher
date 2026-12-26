@@ -13,6 +13,12 @@ if [ "$operation" = integration-inputs ]; then
 fi
 if [ "$operation" = leaf-inputs ]; then
     case "$5" in
+    252)
+    printf '%s\n' '{"version":"kel.leaf-inputs/v1","issue":"KEL-252","binary":"identity-server","contracts":["gateway.http.post.e85da6a20e39d63d","gateway.http.post.f891fc0f43dab041","gateway.http.post.c3a7101965ddb1ca","gateway.http.post.cb285c1b12d1a37c","gateway.http.post.b83b26403c67a529","gateway.http.post.81e9c8987722bdd4","gateway.http.post.26f2fef629461db4","gateway.http.get.88800506c2a6cd23","gateway.http.post.69fd8e80ec8dcead","gateway.http.get.16e83e9197908807","identity.internal.session-check"]}'
+    ;;
+    260)
+    printf '%s\n' '{"version":"kel.leaf-inputs/v1","issue":"KEL-260","binary":"billing-server","contracts":["billing.internal.transactions","billing.internal.transactions.cancel","billing.internal.voucher-preview","billing.internal.private-request-invoice"]}'
+    ;;
     278)
     printf '%s\n' '{"version":"kel.leaf-inputs/v1","issue":"KEL-278","binary":"identity-server","contracts":["gateway.grpc.ValidateTenantStatus.8f1f9e90ff50153e","gateway.grpc.GetTenantPublicInfo.c5e0bd440b891a2a","gateway.grpc.CheckPermission.2a5e466b34898de7","gateway.grpc.CheckActiveMembership.7dbd1bf805dcd9ae","gateway.grpc.GetPublicCatalogPolicy.e2b501b5ea27f745","gateway.grpc.GetPlatformFeePolicy.eb1722b145e30250","gateway.grpc.CheckActive.86cac978879380fa"]}'
     ;;
@@ -37,7 +43,7 @@ if [ "$operation" = leaf-inputs ]; then
     251)
     printf '%s\n' '{"version":"kel.leaf-inputs/v1","issue":"KEL-251","binary":"kel-gateway","contracts":["gateway.ws.ticket.issue","gateway.ws.upgrade","gateway.ws.origin","gateway.ws.ticket.unauthorized","gateway.ws.ticket.replay","gateway.ws.ticket.expired","gateway.ws.frames","gateway.ws.close","gateway.ws.cancellation","gateway.ws.backpressure","gateway.ws.deadline","gateway.ws.drain","gateway.ws.logs","gateway.ws.chat.unconfigured","gateway.cutover.manifest","gateway.cutover.listener-switch"]}'
     ;;
-    *) fail 'leaf-inputs is declared only for 243, 245, 248, 250, 251, 256, 261 and 278';;
+    *) fail 'leaf-inputs is declared only for 243, 245, 248, 250, 251, 252, 256, 260, 261 and 278';;
     esac
     exit 0
 fi

@@ -178,6 +178,8 @@ fn service_leaf_inputs_match_owned_inventory() {
         ("KEL-256", "contracts", "billing-server"),
         ("KEL-278", "grpcContracts", "identity-server"),
         ("KEL-261", "contracts", "billing-server"),
+        ("KEL-252", "contracts", "identity-server"),
+        ("KEL-260", "billingInvoiceContracts", "billing-server"),
     ] {
         let line = launcher
             .lines()
@@ -205,7 +207,28 @@ fn service_leaf_inputs_match_owned_inventory() {
                     .iter()
                     .map(|row| &row["id"]),
             );
+            ids.extend(
+                inventory["billingInvoiceContracts"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .filter(|row| row["priorGoCapture"] == "KEL-261")
+                    .map(|row| &row["id"]),
+            );
             assert_eq!(ids.len(), 10);
+        }
+        if issue == "KEL-252" {
+            ids.extend(
+                inventory["identityInternalContracts"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|row| &row["id"]),
+            );
+            assert_eq!(ids.len(), 11);
+        }
+        if issue == "KEL-260" {
+            assert_eq!(ids.len(), 4);
         }
         if issue == "KEL-278" {
             assert_eq!(ids.len(), 7);
