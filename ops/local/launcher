@@ -13,6 +13,12 @@ if [ "$operation" = integration-inputs ]; then
 fi
 if [ "$operation" = leaf-inputs ]; then
     case "$5" in
+    255)
+    printf '%s\n' '{"version":"kel.leaf-inputs/v1","issue":"KEL-255","binary":"identity-server","contracts":["gateway.http.post.88d3b243b9569cd6","gateway.http.get.46a391587192ed99","gateway.http.get.c7d3e28ea8fe6f21","gateway.http.post.decc809d8b50cf8b","gateway.http.post.183971c6f85a75b5","gateway.http.post.47550d412e4d290c","gateway.http.get.47550d412e4d290c","gateway.http.delete.636cb0d4e1b0b72c","gateway.http.get.5b4146f099a88db7","gateway.http.get.5a0aa259f694703b","gateway.http.get.af1202a55aac69b5","gateway.http.get.a7497bcb5b5c366d","gateway.http.put.7b4ab94d111ff6d5","gateway.http.delete.a7497bcb5b5c366d","gateway.http.get.a95eadef807a21e7","gateway.http.patch.a95eadef807a21e7","gateway.http.get.665a3c65f80d8abb","gateway.http.patch.665a3c65f80d8abb","gateway.http.get.bc0b84601126ce93","gateway.http.put.bc0b84601126ce93","gateway.http.get.05aa95d92a2f9323","gateway.http.get.60e42da2561ed08e","gateway.http.post.60e42da2561ed08e","gateway.http.put.4c2734f01c2deba8","gateway.http.delete.4c2734f01c2deba8"]}'
+    ;;
+    265)
+    printf '%s\n' '{"version":"kel.leaf-inputs/v1","issue":"KEL-265","binary":"billing-server","contracts":["gateway.http.post.805e6aa52d9c644f","billing.internal.reconciliations.requeue"]}'
+    ;;
     252)
     printf '%s\n' '{"version":"kel.leaf-inputs/v1","issue":"KEL-252","binary":"identity-server","contracts":["gateway.http.post.e85da6a20e39d63d","gateway.http.post.f891fc0f43dab041","gateway.http.post.c3a7101965ddb1ca","gateway.http.post.cb285c1b12d1a37c","gateway.http.post.b83b26403c67a529","gateway.http.post.81e9c8987722bdd4","gateway.http.post.26f2fef629461db4","gateway.http.get.88800506c2a6cd23","gateway.http.post.69fd8e80ec8dcead","gateway.http.get.16e83e9197908807","identity.internal.session-check"]}'
     ;;
