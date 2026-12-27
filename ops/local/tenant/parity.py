@@ -1,6 +1,7 @@
 """Exercise tenant authorization with fresh Go migrations and the default RBAC seeder."""
 import http.client
 import json
+from datetime import datetime
 import os
 from pathlib import Path
 import subprocess
@@ -16,17 +17,26 @@ sql, service = fixture.sql, fixture.service
 PASSWORD = "Synthetic-fixture-123"
 
 
+observer = None
+
+
 def call(path, token="", body=None, status=200, method=None):
     headers = {"Content-Type": "application/json", "X-Request-ID": "fixture-http"}
     if token:
         headers["Authorization"] = "Bearer " + token
-    conn = http.client.HTTPConnection("127.0.0.1", 18080, timeout=10)
+    conn = http.client.HTTPConnection("127.0.0.1", fixture.PORTS.get("gateway", 18080), timeout=10)
     conn.request(method or ("GET" if body is None else "POST"), "/api/v1/" + path,
                  json.dumps(body) if body is not None else None, headers)
     result = conn.getresponse()
+    if path == "invitations/accept":
+        assert result.getheader("Cache-Control") == "no-store"
     raw = result.read()
     conn.close()
     data = json.loads(raw) if raw else {}
+    if path == "invitations/accept" and result.status >= 400:
+        assert "data" not in data
+    if observer:
+        observer(method or ("GET" if body is None else "POST"), "/api/v1/" + path, result.status, data)
     assert result.status == status, (path, status, result.status, data.get("message"))
     return data.get("data")
 
@@ -59,6 +69,20 @@ def exercise(primary, peer, suffix):
         call("tenants/register", body=dict(profile, email=owner, tenant_name=name), status=409)
         assert call("tenants/"+tenant+"/public")["name"] == name
         assert call("tenant/settings", admin)["id"] == tenant
+        requests = "creator-requests"
+        assert call(requests, admin) == []
+        payload = dict(target_email="  NEW@example.test ", reason="  fixture  ")
+        created_request = call(requests, admin, payload, 201)
+        assert created_request["target_email"] == "new@example.test"
+        assert created_request["reason"] == "fixture"
+        assert created_request["tenant_id"] == tenant
+        assert "target_user_id" not in created_request
+        call(requests, admin, payload, 409)
+        call(requests, admin, dict(target_email=owner, reason="self"), 409)
+        call(requests, admin, dict(target_email="bad", reason="invalid"), 400)
+        call(requests, admin, dict(target_email=teacher, reason="  "), 400)
+        call(requests, admin, dict(target_user_id=created["user"]["id"], target_email=teacher, reason="mismatch"), 400)
+        call(requests, admin, dict(target_email=teacher), 400)
         call("tenants/settings", admin, dict(name=name, address="Address", about={"kind":"school"}), method="PATCH")
         call("tenant/settings", admin, dict(name=name, address="Address"), method="PATCH")
         assert call("tenants/settings", admin)["address"] == "Address"
@@ -83,6 +107,10 @@ def exercise(primary, peer, suffix):
         assert call("members/"+member["id"], admin)["email"] == teacher
         assert call("tutors", admin)["items"][0]["id"] == member["user_id"]
         teacher_token = login(teacher)
+        call(requests, teacher_token, status=403)
+        call(requests, teacher_token, payload, 403)
+        existing = call(requests, admin, dict(target_user_id=member["user_id"], reason="existing"), 201)
+        assert existing["target_email"] == teacher
         own = call("members/me/membership", admin)["member_id"]
         call("members/"+own+"/role", admin, dict(role_id=custom), 409, method="PUT")
         call("members/"+own, admin, status=409, method="DELETE")
@@ -90,6 +118,12 @@ def exercise(primary, peer, suffix):
         call("members/me/membership", teacher_token, status=403)
         call("roles/"+custom, admin, status=409, method="DELETE")
     with service("identity", peer):
+        actual = call(requests, admin)
+        for saved, live in zip([existing, created_request], actual, strict=True):
+            for key in ("created_at", "updated_at"):
+                assert datetime.fromisoformat(saved[key]) == datetime.fromisoformat(live[key])
+                saved[key] = live[key]
+            assert live == saved
         changed = login(teacher)
         assert call("members", changed)["pagination"]["total_items"] == 2
         key = f"tenant:{tenant}:role:{custom}:permissions"
@@ -105,6 +139,9 @@ def exercise(primary, peer, suffix):
         teacher_token = login(teacher)
         second = call("tenants/register", body=dict(profile, email="other-"+owner, tenant_name=name+" B"), status=201)
         other = second["token"]
+        assert call(requests, other) == []
+        call(requests, other, payload, 201)
+        assert call(requests, admin) == [existing, created_request]
         call("members/"+member["id"], other, status=404)
         revoked, stale = invite(other, teacher, roles["Teacher"])
         call("invitations/"+revoked["id"], other, status=204, method="DELETE")

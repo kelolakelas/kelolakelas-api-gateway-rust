@@ -77,7 +77,7 @@ def sql(name, statement):
         "-p",DB_PORT,"-U","postgres","-d",name,"-c",statement],text=True).strip()
 
 
-def request(name, path, body=None, auth=None, expected=200, credential=None):
+def request(name, path, body=None, auth=None, expected=200, credential=None, observe=None):
     conn = http.client.HTTPConnection("127.0.0.1",PORTS[name],timeout=8)
     headers = {"Content-Type":"application/json","X-Request-ID":"fixture-http"}
     if auth:
@@ -89,6 +89,8 @@ def request(name, path, body=None, auth=None, expected=200, credential=None):
     data=response.read()
     conn.close()
     result=json.loads(data) if data else {}
+    if observe:
+        observe("GET" if body is None else "POST", path, response.status, result)
     assert response.status==expected, (path,expected,response.status,result.get("message"))
     if path.endswith("private-request-invoice") and expected!=401:
         assert response.getheader("Cache-Control")=="no-store"
@@ -96,7 +98,11 @@ def request(name, path, body=None, auth=None, expected=200, credential=None):
 
 
 def auth(path, body=None, jwt=None, status=200):
-    return request("identity","/api/v1/"+path,body,jwt,status)
+    target = "gateway" if "gateway" in PORTS and not path.startswith("internal/") else "identity"
+    return request(target,"/api/v1/"+path,body,jwt,status,observe=auth_observer)
+
+
+auth_observer = None
 
 
 def totp(secret):
@@ -170,7 +176,7 @@ def identity(go, rust):
         auth("auth/login",PAYLOAD,status=401)
         sql("identity","UPDATE users SET login_locked_until=NULL WHERE id='%s'"%uid(10))
         sql("identity","UPDATE platform_admin_assignments SET is_active=false")
-        auth("platform/me",jwt=platform,status=403)
+        auth("platform/me",jwt=platform,status=401 if "gateway" in PORTS else 403)
         sql("identity","UPDATE platform_admin_assignments SET is_active=true")
     with service("identity",go):
         get("identity","/health")

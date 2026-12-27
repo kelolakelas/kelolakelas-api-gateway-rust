@@ -102,6 +102,8 @@ def generate(repo, revision):
             '/api/v1/members', '/api/v1/tutors', '/api/v1/permissions', '/api/v1/roles',
         )):
             entries[-1]['issue'] = 'KEL-255'
+        if downstream == 'identity' and route == '/api/v1/creator-requests':
+            entries[-1]['issue'] = 'KEL-279'
         if route == '/api/v1/billing/webhooks/duitku':
             entries[-1]['issue'] = 'KEL-265'
         if downstream == 'identity' and route.startswith((
@@ -149,6 +151,8 @@ def generate(repo, revision):
     for key in ('reconciliations', 'subscription-lifecycle'):
         gate[key] = 'billing.internal.' + key
     return {'version': 'kel.contract-inventory/v1', 'goSha': sha,
+            'identityGate': [row['id'] for row in entries if row['owner'] == 'identity-rust']
+                            + ['identity.internal.session-check'],
             'billingReadGate': gate,
             'billingWorkerContracts': [
                 {'id': 'billing.worker.' + name, 'kind': 'worker', 'issue': 'KEL-268',
@@ -310,6 +314,13 @@ def generate(repo, revision):
                  'issue': 'KEL-253', 'method': 'POST', 'owner': 'chat-rust',
                  'path': '/internal/schedule-request-payment-links', 'service': 'chat'},
             ],
+            'identityIntegrationContracts': [
+                {'id': 'identity.integration.' + name, 'issue': 'KEL-238',
+                 'goSha': rpc['goSha'], 'owner': 'identity-rust', 'evidence': path}
+                for name, path in (
+                    ('migrations', 'cmd/migrate/main.go'), ('seed', 'cmd/seed/main.go'),
+                    ('platform-admin', 'cmd/platform-admin/main.go'),
+                    ('callers', 'ops/local/identity/clients.py'))],
             'identityRuntimeContracts': [
                 {'id': 'identity.runtime.' + name, 'owner': 'identity-rust',
                  'goSha': 'b38991a1c95295262061973f97867901958c135c',

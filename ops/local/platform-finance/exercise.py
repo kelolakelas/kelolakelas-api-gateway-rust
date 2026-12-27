@@ -28,11 +28,14 @@ def call(path, body=None, status=200, method=None, jwt=None, service_name="ident
     method = method or ("POST" if body is not None else "GET")
     url = "/api/v1/" + path
     headers = {"X-Request-ID": "fixture-http", "Content-Type": "application/json", "Authorization": "Bearer " + (jwt or admin)}
-    conn = http.client.HTTPConnection("127.0.0.1", fixture.PORTS[service_name], timeout=10)
+    target = "gateway" if service_name == "identity" and "gateway" in fixture.PORTS else service_name
+    conn = http.client.HTTPConnection("127.0.0.1", fixture.PORTS[target], timeout=10)
     conn.request(method, url, json.dumps(body) if body is not None else None, headers)
     res = conn.getresponse()
     data = json.loads(res.read())
     conn.close()
+    if target == "gateway" and path == "platform/fee-policy" and status == 403:
+        status = 401
     expected = status if isinstance(status, tuple) else (status,)
     assert res.status in expected, (method, path, status, res.status, data.get("message"))
     for entry in contracts:
