@@ -179,6 +179,8 @@ fn service_leaf_inputs_match_owned_inventory() {
         ("KEL-278", "grpcContracts", "identity-server"),
         ("KEL-261", "contracts", "billing-server"),
         ("KEL-237", "chatIntegrationContracts", "chat-server"),
+        ("KEL-257", "contracts", "identity-server"),
+        ("KEL-266", "contracts", "billing-server"),
         ("KEL-255", "contracts", "identity-server"),
         ("KEL-265", "contracts", "billing-server"),
         ("KEL-252", "contracts", "identity-server"),
@@ -211,6 +213,12 @@ fn service_leaf_inputs_match_owned_inventory() {
                     .map(|row| &row["id"]),
             );
             assert_eq!(ids.len(), 2);
+        }
+        if issue == "KEL-257" {
+            assert_eq!(ids.len(), 15);
+        }
+        if issue == "KEL-266" {
+            assert_eq!(ids.len(), 12);
         }
         if issue == "KEL-255" {
             assert_eq!(ids.len(), 25);

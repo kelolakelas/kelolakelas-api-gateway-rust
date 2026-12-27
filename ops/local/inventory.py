@@ -104,6 +104,18 @@ def generate(repo, revision):
             entries[-1]['issue'] = 'KEL-255'
         if route == '/api/v1/billing/webhooks/duitku':
             entries[-1]['issue'] = 'KEL-265'
+        if downstream == 'identity' and route.startswith((
+            '/api/v1/platform/configurations', '/api/v1/platform/registration-policy',
+            '/api/v1/platform/catalog-policy', '/api/v1/platform/fee-policy',
+            '/api/v1/platform/creator-requests',
+        )):
+            entries[-1]['issue'] = 'KEL-257'
+        if downstream == 'billing' and method in ('POST', 'PATCH', 'DELETE') and route.startswith((
+            '/api/v1/billing/bank-accounts', '/api/v1/billing/withdrawals',
+            '/api/v1/billing/vouchers', '/api/v1/billing/transactions/:id/refund',
+            '/api/v1/platform/withdrawals/',
+        )):
+            entries[-1]['issue'] = 'KEL-266'
         if route in LOCAL:
             rust_source, io, state = LOCAL[route]
             entries[-1].update(rustSource=rust_source, state=state)
