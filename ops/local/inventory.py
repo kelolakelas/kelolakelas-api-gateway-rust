@@ -132,7 +132,33 @@ def generate(repo, revision):
     rpc = json.loads(descriptor)
     if rpc['goSha'] != pins['KEL-278']['go']:
         raise ValueError('Identity Go revision mismatch')
+    billing_reads = {
+        'transactions': 'transactions', 'detail': 'transactions/:id',
+        'summary': 'transactions/summary', 'export': 'transactions/export',
+        'wallet': 'wallet', 'ledger': 'ledger', 'accounts': 'bank-accounts',
+        'vouchers': 'vouchers', 'vouchers-detail': 'vouchers/:id',
+        'withdrawals': 'withdrawals', 'withdrawals-detail': 'withdrawals/:id',
+        'platform': '/api/v1/platform/withdrawals',
+    }
+    read_ids = {row['path']: row['id'] for row in entries
+                if row['owner'] == 'billing-rust' and row['method'] == 'GET'}
+    gate = {key: read_ids[path if path.startswith('/') else '/api/v1/billing/' + path]
+            for key, path in billing_reads.items()}
+    if set(gate.values()) != set(read_ids.values()):
+        raise ValueError('unassigned Billing GET')
+    for key in ('reconciliations', 'subscription-lifecycle'):
+        gate[key] = 'billing.internal.' + key
     return {'version': 'kel.contract-inventory/v1', 'goSha': sha,
+            'billingReadGate': gate,
+            'billingWorkerContracts': [
+                {'id': 'billing.worker.' + name, 'kind': 'worker', 'issue': 'KEL-268',
+                 'owner': 'billing-rust', 'service': 'billing', 'goSha': pins['KEL-261']['go'],
+                 'evidence': 'internal/usecase/' + source + '.go'}
+                for name, source in (
+                    ('renewal', 'subscription_worker'), ('grace', 'subscription_worker'),
+                    ('expiry', 'transaction_expiry_worker'), ('private-email', 'private_payment_email'),
+                    ('reconciliation', 'reconciliation_worker'), ('lifecycle', 'reconciliation_worker'),
+                    ('refund', 'reconciliation_worker'))],
             'contracts': entries,
             # KEL-248 owns cross-cutting middleware behavior, not routes; the
             # collector requires exactly these rows and no other fields.

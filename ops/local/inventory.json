@@ -312,6 +312,87 @@
       "service": "billing"
     }
   ],
+  "billingReadGate": {
+    "accounts": "gateway.http.get.b1d3177c6c7a3f72",
+    "detail": "gateway.http.get.c9200c303079023d",
+    "export": "gateway.http.get.388e6f6f369e285e",
+    "ledger": "gateway.http.get.699e13e98f558bee",
+    "platform": "gateway.http.get.cba35342d1430d48",
+    "reconciliations": "billing.internal.reconciliations",
+    "subscription-lifecycle": "billing.internal.subscription-lifecycle",
+    "summary": "gateway.http.get.6077b68881f02dc8",
+    "transactions": "gateway.http.get.e3bd50e0f8ea6226",
+    "vouchers": "gateway.http.get.4044ae7e09327235",
+    "vouchers-detail": "gateway.http.get.3cb448433df6cce5",
+    "wallet": "gateway.http.get.9eac89bb8182a465",
+    "withdrawals": "gateway.http.get.ecc57e51b9f9b908",
+    "withdrawals-detail": "gateway.http.get.81ef924df5b6d9e4"
+  },
+  "billingWorkerContracts": [
+    {
+      "evidence": "internal/usecase/subscription_worker.go",
+      "goSha": "147226cd1640d2baa21eb80302303cbdb48e3232",
+      "id": "billing.worker.renewal",
+      "issue": "KEL-268",
+      "kind": "worker",
+      "owner": "billing-rust",
+      "service": "billing"
+    },
+    {
+      "evidence": "internal/usecase/subscription_worker.go",
+      "goSha": "147226cd1640d2baa21eb80302303cbdb48e3232",
+      "id": "billing.worker.grace",
+      "issue": "KEL-268",
+      "kind": "worker",
+      "owner": "billing-rust",
+      "service": "billing"
+    },
+    {
+      "evidence": "internal/usecase/transaction_expiry_worker.go",
+      "goSha": "147226cd1640d2baa21eb80302303cbdb48e3232",
+      "id": "billing.worker.expiry",
+      "issue": "KEL-268",
+      "kind": "worker",
+      "owner": "billing-rust",
+      "service": "billing"
+    },
+    {
+      "evidence": "internal/usecase/private_payment_email.go",
+      "goSha": "147226cd1640d2baa21eb80302303cbdb48e3232",
+      "id": "billing.worker.private-email",
+      "issue": "KEL-268",
+      "kind": "worker",
+      "owner": "billing-rust",
+      "service": "billing"
+    },
+    {
+      "evidence": "internal/usecase/reconciliation_worker.go",
+      "goSha": "147226cd1640d2baa21eb80302303cbdb48e3232",
+      "id": "billing.worker.reconciliation",
+      "issue": "KEL-268",
+      "kind": "worker",
+      "owner": "billing-rust",
+      "service": "billing"
+    },
+    {
+      "evidence": "internal/usecase/reconciliation_worker.go",
+      "goSha": "147226cd1640d2baa21eb80302303cbdb48e3232",
+      "id": "billing.worker.lifecycle",
+      "issue": "KEL-268",
+      "kind": "worker",
+      "owner": "billing-rust",
+      "service": "billing"
+    },
+    {
+      "evidence": "internal/usecase/reconciliation_worker.go",
+      "goSha": "147226cd1640d2baa21eb80302303cbdb48e3232",
+      "id": "billing.worker.refund",
+      "issue": "KEL-268",
+      "kind": "worker",
+      "owner": "billing-rust",
+      "service": "billing"
+    }
+  ],
   "chatIntegrationContracts": [
     {
       "id": "chat.integration.switch-go-rust-go",

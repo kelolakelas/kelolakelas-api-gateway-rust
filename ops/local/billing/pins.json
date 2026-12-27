@@ -1,0 +1,15 @@
+{
+  "billing": {
+    "go": "147226cd1640d2baa21eb80302303cbdb48e3232",
+    "rust": "b646b91a43466a23fb2d81221d5393b9b78b71df"
+  },
+  "identity": {
+    "go": "b38991a1c95295262061973f97867901958c135c",
+    "rust": "b743c6305e208c5785567660ad28c09f1c1eee56"
+  },
+  "academic": {
+    "go": "b5b197a062971e165b73ff9163ca4483514251ac",
+    "rust": "594d553986cd48c16a3c8544b5535d4d992fdf90"
+  },
+  "web": "2ca20fabe286e35d9872da3f80224b299a925076"
+}

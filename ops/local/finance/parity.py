@@ -38,7 +38,7 @@ def token(**claims):
 
 
 @contextlib.contextmanager
-def service(name, binary, **extra):
+def service(name, binary, *, capture=None, **extra):
     port = PORTS[name]
     env = dict(ENV, PORT=str(port), DB_NAME=name)
     env.update(extra)
@@ -68,6 +68,8 @@ def service(name, binary, **extra):
         assert proc.returncode == 0, (name,proc.returncode)
         log.seek(0)
         logs = log.read()
+        if capture is not None:
+            capture.extend(logs.decode().splitlines())
         assert SECRET not in logs and b"never-log-this" not in logs
         if name=="identity":
             assert b"fixture-http" in logs
@@ -166,7 +168,7 @@ def snapshot():
     return hashlib.sha256(b"\n".join(x for x in data.splitlines() if not x.startswith(b"\\restrict") and not x.startswith(b"\\unrestrict"))).hexdigest()
 
 
-def billing(binary):
+def billing(binary, empty=False, balance=9007199254740993, **extra):
     tenant=token(tenant_id=uid(1),role_id=uid(20),member_id=uid(41))
     other=token(tenant_id=uid(2),role_id=uid(20),member_id=uid(42))
     parent=token(is_parent=True,user_id=uid(11))
@@ -193,7 +195,9 @@ def billing(binary):
         "ledger":[("ledger?page_size=1",tenant,200),("ledger?page=2&page_size=1",tenant,200),
           ("ledger",other,200),("ledger",parent,403)]}
     result={}
-    with service("billing",binary):
+    with service("billing",binary,**extra):
+        if empty:
+            cases.pop("detail")
         for name,requests in cases.items():
             result[name]=[]
             for path,auth,status in requests:
@@ -203,8 +207,10 @@ def billing(binary):
         with concurrent.futures.ThreadPoolExecutor(max_workers=4) as executor:
             requests_in_flight=[executor.submit(get,"billing",base+"wallet",tenant) for _ in range(4)]
             assert all(f.result()==result["wallet"][0] for f in requests_in_flight)
+    if empty:
+        return result
     assert len(result["export"][0][3].splitlines())==503
-    assert result["wallet"][0][3]["data"]["available_balance"]==9007199254740993
+    assert result["wallet"][0][3]["data"]["available_balance"]==balance
     return result
 
 
