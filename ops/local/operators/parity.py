@@ -82,7 +82,7 @@ def internal(path, credential, body=None):
     return result
 
 
-def billing(binary, include_posts):
+def billing(binary, include_posts, **extra):
     member = token(tenant_id=uid(1), member_id=uid(41), role_id=uid(20))
     other = token(tenant_id=uid(2), member_id=uid(42), role_id=uid(20))
     parent = token(is_parent=True, user_id=uid(11))
@@ -90,7 +90,7 @@ def billing(binary, include_posts):
     stale = token(user_id=uid(10), is_platform_admin=True, platform_factor_version=1)
     credential = ENV["INTERNAL_SERVICE_CREDENTIAL"]
     result = {}
-    with service("billing", binary):
+    with service("billing", binary, **extra):
         for name, path in (("accounts", "bank-accounts"), ("vouchers", "vouchers"), ("withdrawals", "withdrawals")):
             route = "/api/v1/billing/" + path
             result[name] = [get("billing", route, auth) for auth in (member, other, parent)]

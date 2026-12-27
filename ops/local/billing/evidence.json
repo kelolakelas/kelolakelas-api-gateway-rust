@@ -1,0 +1,990 @@
+{
+  "goSha": "147226cd1640d2baa21eb80302303cbdb48e3232",
+  "identity": {
+    "go": "b38991a1c95295262061973f97867901958c135c",
+    "rust": "b743c6305e208c5785567660ad28c09f1c1eee56"
+  },
+  "results": [
+    {
+      "actual": "f10d745fa267b480f53d89690e5df41c5f51a4813f04b4f18d1f01c01a067f62",
+      "expected": "f10d745fa267b480f53d89690e5df41c5f51a4813f04b4f18d1f01c01a067f62",
+      "fixture": "fresh",
+      "id": "gateway.http.get.b1d3177c6c7a3f72",
+      "identity": "go",
+      "issue": "KEL-241",
+      "requests": 4,
+      "result": "pass"
+    },
+    {
+      "actual": "9dfb2dd18a0a6e24f6f17d6201bfec4b67f74f48b069dd568494a6a19facafe4",
+      "expected": "9dfb2dd18a0a6e24f6f17d6201bfec4b67f74f48b069dd568494a6a19facafe4",
+      "fixture": "fresh",
+      "id": "gateway.http.get.c9200c303079023d",
+      "identity": "go",
+      "issue": "KEL-241",
+      "requests": 8,
+      "result": "pass"
+    },
+    {
+      "actual": "ca20fe06e3df885557c03a0840383f62e33d26eacedd6af1f4f75a48a786b7ae",
+      "expected": "ca20fe06e3df885557c03a0840383f62e33d26eacedd6af1f4f75a48a786b7ae",
+      "fixture": "fresh",
+      "id": "gateway.http.get.388e6f6f369e285e",
+      "identity": "go",
+      "issue": "KEL-241",
+      "requests": 5,
+      "result": "pass"
+    },
+    {
+      "actual": "0b8676f54acdd7b0ed0cbd23707b4bd4293ea9ee09bb0cccc941e6e35fb840bf",
+      "expected": "0b8676f54acdd7b0ed0cbd23707b4bd4293ea9ee09bb0cccc941e6e35fb840bf",
+      "fixture": "fresh",
+      "id": "gateway.http.get.699e13e98f558bee",
+      "identity": "go",
+      "issue": "KEL-241",
+      "requests": 4,
+      "result": "pass"
+    },
+    {
+      "actual": "dc8b0a7a97172652204cf2f1c4504a1511b526bcd9bf34f5041b59bedd4a92f5",
+      "expected": "dc8b0a7a97172652204cf2f1c4504a1511b526bcd9bf34f5041b59bedd4a92f5",
+      "fixture": "fresh",
+      "id": "gateway.http.get.cba35342d1430d48",
+      "identity": "go",
+      "issue": "KEL-241",
+      "requests": 7,
+      "result": "pass"
+    },
+    {
+      "actual": "3392357fd8e965fd3e01e4bf7cfefa8cf9e277bd396d3cb63f8507a9e58d13cc",
+      "expected": "3392357fd8e965fd3e01e4bf7cfefa8cf9e277bd396d3cb63f8507a9e58d13cc",
+      "fixture": "fresh",
+      "id": "billing.internal.reconciliations",
+      "identity": "go",
+      "issue": "KEL-241",
+      "requests": 5,
+      "result": "pass"
+    },
+    {
+      "actual": "fcd6fa5c0e2539195e6f891e53f5ae7a09cb4a7731f6c21d9f1403d2dbcba695",
+      "expected": "fcd6fa5c0e2539195e6f891e53f5ae7a09cb4a7731f6c21d9f1403d2dbcba695",
+      "fixture": "fresh",
+      "id": "billing.internal.subscription-lifecycle",
+      "identity": "go",
+      "issue": "KEL-241",
+      "requests": 5,
+      "result": "pass"
+    },
+    {
+      "actual": "dd4a5dfdc9e3e56d836eaeac7f44f2614fc1bbeb22efcbfa73160e58cf1a2a52",
+      "expected": "dd4a5dfdc9e3e56d836eaeac7f44f2614fc1bbeb22efcbfa73160e58cf1a2a52",
+      "fixture": "fresh",
+      "id": "gateway.http.get.6077b68881f02dc8",
+      "identity": "go",
+      "issue": "KEL-241",
+      "requests": 5,
+      "result": "pass"
+    },
+    {
+      "actual": "bfc56aa57c353255dc10aa18259a50d21e22287dd293e568261c6c5d1d138594",
+      "expected": "bfc56aa57c353255dc10aa18259a50d21e22287dd293e568261c6c5d1d138594",
+      "fixture": "fresh",
+      "id": "gateway.http.get.e3bd50e0f8ea6226",
+      "identity": "go",
+      "issue": "KEL-241",
+      "requests": 10,
+      "result": "pass"
+    },
+    {
+      "actual": "61810a2b1db3c022a7546981fcf772926c2edb887ceb01f4f67bf567c1b8af96",
+      "expected": "61810a2b1db3c022a7546981fcf772926c2edb887ceb01f4f67bf567c1b8af96",
+      "fixture": "fresh",
+      "id": "gateway.http.get.4044ae7e09327235",
+      "identity": "go",
+      "issue": "KEL-241",
+      "requests": 6,
+      "result": "pass"
+    },
+    {
+      "actual": "991f9aa4270ad787d95fb89299c2a97b0cf6bb7c13e0adc4abbdd57fa7e45db5",
+      "expected": "991f9aa4270ad787d95fb89299c2a97b0cf6bb7c13e0adc4abbdd57fa7e45db5",
+      "fixture": "fresh",
+      "id": "gateway.http.get.3cb448433df6cce5",
+      "identity": "go",
+      "issue": "KEL-241",
+      "requests": 4,
+      "result": "pass"
+    },
+    {
+      "actual": "ea97cd61e151b3964bac0043f0e3a6efaaed269239b44f7d7dc1607ac821e3e0",
+      "expected": "ea97cd61e151b3964bac0043f0e3a6efaaed269239b44f7d7dc1607ac821e3e0",
+      "fixture": "fresh",
+      "id": "gateway.http.get.9eac89bb8182a465",
+      "identity": "go",
+      "issue": "KEL-241",
+      "requests": 4,
+      "result": "pass"
+    },
+    {
+      "actual": "efb5ecc80d7d08fe2bf4357e7ba7ec39dba1e5112e7cff83b1ab7906d48d85d2",
+      "expected": "efb5ecc80d7d08fe2bf4357e7ba7ec39dba1e5112e7cff83b1ab7906d48d85d2",
+      "fixture": "fresh",
+      "id": "gateway.http.get.ecc57e51b9f9b908",
+      "identity": "go",
+      "issue": "KEL-241",
+      "requests": 6,
+      "result": "pass"
+    },
+    {
+      "actual": "b542de66b5b662533fbf68ac80726207a8b4bb050aa9988c1b6637a143e00e5d",
+      "expected": "b542de66b5b662533fbf68ac80726207a8b4bb050aa9988c1b6637a143e00e5d",
+      "fixture": "fresh",
+      "id": "gateway.http.get.81ef924df5b6d9e4",
+      "identity": "go",
+      "issue": "KEL-241",
+      "requests": 4,
+      "result": "pass"
+    },
+    {
+      "actual": "f10d745fa267b480f53d89690e5df41c5f51a4813f04b4f18d1f01c01a067f62",
+      "expected": "f10d745fa267b480f53d89690e5df41c5f51a4813f04b4f18d1f01c01a067f62",
+      "fixture": "fresh",
+      "id": "gateway.http.get.b1d3177c6c7a3f72",
+      "identity": "rust",
+      "issue": "KEL-241",
+      "requests": 4,
+      "result": "pass"
+    },
+    {
+      "actual": "9dfb2dd18a0a6e24f6f17d6201bfec4b67f74f48b069dd568494a6a19facafe4",
+      "expected": "9dfb2dd18a0a6e24f6f17d6201bfec4b67f74f48b069dd568494a6a19facafe4",
+      "fixture": "fresh",
+      "id": "gateway.http.get.c9200c303079023d",
+      "identity": "rust",
+      "issue": "KEL-241",
+      "requests": 8,
+      "result": "pass"
+    },
+    {
+      "actual": "ca20fe06e3df885557c03a0840383f62e33d26eacedd6af1f4f75a48a786b7ae",
+      "expected": "ca20fe06e3df885557c03a0840383f62e33d26eacedd6af1f4f75a48a786b7ae",
+      "fixture": "fresh",
+      "id": "gateway.http.get.388e6f6f369e285e",
+      "identity": "rust",
+      "issue": "KEL-241",
+      "requests": 5,
+      "result": "pass"
+    },
+    {
+      "actual": "0b8676f54acdd7b0ed0cbd23707b4bd4293ea9ee09bb0cccc941e6e35fb840bf",
+      "expected": "0b8676f54acdd7b0ed0cbd23707b4bd4293ea9ee09bb0cccc941e6e35fb840bf",
+      "fixture": "fresh",
+      "id": "gateway.http.get.699e13e98f558bee",
+      "identity": "rust",
+      "issue": "KEL-241",
+      "requests": 4,
+      "result": "pass"
+    },
+    {
+      "actual": "dc8b0a7a97172652204cf2f1c4504a1511b526bcd9bf34f5041b59bedd4a92f5",
+      "expected": "dc8b0a7a97172652204cf2f1c4504a1511b526bcd9bf34f5041b59bedd4a92f5",
+      "fixture": "fresh",
+      "id": "gateway.http.get.cba35342d1430d48",
+      "identity": "rust",
+      "issue": "KEL-241",
+      "requests": 7,
+      "result": "pass"
+    },
+    {
+      "actual": "3392357fd8e965fd3e01e4bf7cfefa8cf9e277bd396d3cb63f8507a9e58d13cc",
+      "expected": "3392357fd8e965fd3e01e4bf7cfefa8cf9e277bd396d3cb63f8507a9e58d13cc",
+      "fixture": "fresh",
+      "id": "billing.internal.reconciliations",
+      "identity": "rust",
+      "issue": "KEL-241",
+      "requests": 5,
+      "result": "pass"
+    },
+    {
+      "actual": "fcd6fa5c0e2539195e6f891e53f5ae7a09cb4a7731f6c21d9f1403d2dbcba695",
+      "expected": "fcd6fa5c0e2539195e6f891e53f5ae7a09cb4a7731f6c21d9f1403d2dbcba695",
+      "fixture": "fresh",
+      "id": "billing.internal.subscription-lifecycle",
+      "identity": "rust",
+      "issue": "KEL-241",
+      "requests": 5,
+      "result": "pass"
+    },
+    {
+      "actual": "dd4a5dfdc9e3e56d836eaeac7f44f2614fc1bbeb22efcbfa73160e58cf1a2a52",
+      "expected": "dd4a5dfdc9e3e56d836eaeac7f44f2614fc1bbeb22efcbfa73160e58cf1a2a52",
+      "fixture": "fresh",
+      "id": "gateway.http.get.6077b68881f02dc8",
+      "identity": "rust",
+      "issue": "KEL-241",
+      "requests": 5,
+      "result": "pass"
+    },
+    {
+      "actual": "bfc56aa57c353255dc10aa18259a50d21e22287dd293e568261c6c5d1d138594",
+      "expected": "bfc56aa57c353255dc10aa18259a50d21e22287dd293e568261c6c5d1d138594",
+      "fixture": "fresh",
+      "id": "gateway.http.get.e3bd50e0f8ea6226",
+      "identity": "rust",
+      "issue": "KEL-241",
+      "requests": 10,
+      "result": "pass"
+    },
+    {
+      "actual": "61810a2b1db3c022a7546981fcf772926c2edb887ceb01f4f67bf567c1b8af96",
+      "expected": "61810a2b1db3c022a7546981fcf772926c2edb887ceb01f4f67bf567c1b8af96",
+      "fixture": "fresh",
+      "id": "gateway.http.get.4044ae7e09327235",
+      "identity": "rust",
+      "issue": "KEL-241",
+      "requests": 6,
+      "result": "pass"
+    },
+    {
+      "actual": "991f9aa4270ad787d95fb89299c2a97b0cf6bb7c13e0adc4abbdd57fa7e45db5",
+      "expected": "991f9aa4270ad787d95fb89299c2a97b0cf6bb7c13e0adc4abbdd57fa7e45db5",
+      "fixture": "fresh",
+      "id": "gateway.http.get.3cb448433df6cce5",
+      "identity": "rust",
+      "issue": "KEL-241",
+      "requests": 4,
+      "result": "pass"
+    },
+    {
+      "actual": "ea97cd61e151b3964bac0043f0e3a6efaaed269239b44f7d7dc1607ac821e3e0",
+      "expected": "ea97cd61e151b3964bac0043f0e3a6efaaed269239b44f7d7dc1607ac821e3e0",
+      "fixture": "fresh",
+      "id": "gateway.http.get.9eac89bb8182a465",
+      "identity": "rust",
+      "issue": "KEL-241",
+      "requests": 4,
+      "result": "pass"
+    },
+    {
+      "actual": "efb5ecc80d7d08fe2bf4357e7ba7ec39dba1e5112e7cff83b1ab7906d48d85d2",
+      "expected": "efb5ecc80d7d08fe2bf4357e7ba7ec39dba1e5112e7cff83b1ab7906d48d85d2",
+      "fixture": "fresh",
+      "id": "gateway.http.get.ecc57e51b9f9b908",
+      "identity": "rust",
+      "issue": "KEL-241",
+      "requests": 6,
+      "result": "pass"
+    },
+    {
+      "actual": "b542de66b5b662533fbf68ac80726207a8b4bb050aa9988c1b6637a143e00e5d",
+      "expected": "b542de66b5b662533fbf68ac80726207a8b4bb050aa9988c1b6637a143e00e5d",
+      "fixture": "fresh",
+      "id": "gateway.http.get.81ef924df5b6d9e4",
+      "identity": "rust",
+      "issue": "KEL-241",
+      "requests": 4,
+      "result": "pass"
+    },
+    {
+      "actual": {
+        "provider": [
+          [
+            10000,
+            "VC",
+            20160
+          ]
+        ],
+        "renewal": [
+          "pending|10000|0|0|10000|1|t|t"
+        ],
+        "subscription": [
+          "active|0"
+        ]
+      },
+      "expected": {
+        "provider": [
+          [
+            10000,
+            "VC",
+            20160
+          ]
+        ],
+        "renewal": [
+          "pending|10000|0|0|10000|1|t|t"
+        ],
+        "subscription": [
+          "active|0"
+        ]
+      },
+      "fixture": "fresh",
+      "id": "billing.worker.renewal",
+      "issue": "KEL-268",
+      "result": "pass"
+    },
+    {
+      "actual": {
+        "inquiries": 1,
+        "latePayment": "active",
+        "overdue": "suspended",
+        "staleClaim": "pending"
+      },
+      "expected": {
+        "inquiries": 1,
+        "latePayment": "active",
+        "overdue": "suspended",
+        "staleClaim": "pending"
+      },
+      "fixture": "fresh",
+      "id": "billing.worker.grace",
+      "issue": "KEL-268",
+      "result": "pass"
+    },
+    {
+      "actual": {
+        "expiry": [
+          "order-5|paid|t|f",
+          "order-504|expired|t|f",
+          "order-6|expired|t|f"
+        ],
+        "ledger": [
+          "9007199254750893|12|3"
+        ],
+        "voucher": [
+          "1"
+        ]
+      },
+      "expected": {
+        "expiry": [
+          "order-5|paid|t|f",
+          "order-504|expired|t|f",
+          "order-6|expired|t|f"
+        ],
+        "ledger": [
+          "9007199254750893|12|3"
+        ],
+        "voucher": [
+          "1"
+        ]
+      },
+      "fixture": "fresh",
+      "id": "billing.worker.expiry",
+      "issue": "KEL-268",
+      "result": "pass"
+    },
+    {
+      "actual": {
+        "email": [
+          [
+            "Link pembayaran kelas private",
+            "private-payment/00000000-0000-4000-8000-000000000503/e7cdd9c03e3062a35328dfe2eab6fbdce3c39b75b39b8d170de4fb2126648ec4"
+          ],
+          [
+            "Payment link subscription",
+            null
+          ],
+          [
+            "Payment reminder subscription",
+            null
+          ],
+          [
+            "Pembayaran berhasil",
+            null
+          ]
+        ],
+        "private": [
+          "t|t"
+        ]
+      },
+      "expected": {
+        "email": [
+          [
+            "Link pembayaran kelas private",
+            "private-payment/00000000-0000-4000-8000-000000000503/e7cdd9c03e3062a35328dfe2eab6fbdce3c39b75b39b8d170de4fb2126648ec4"
+          ],
+          [
+            "Payment link subscription",
+            null
+          ],
+          [
+            "Payment reminder subscription",
+            null
+          ],
+          [
+            "Pembayaran berhasil",
+            null
+          ]
+        ],
+        "private": [
+          "t|t"
+        ]
+      },
+      "fixture": "fresh",
+      "id": "billing.worker.private-email",
+      "issue": "KEL-268",
+      "result": "pass"
+    },
+    {
+      "actual": {
+        "ledger": [
+          "9007199254750893|12|3"
+        ],
+        "recovery": [
+          "activation|active|2||f",
+          "activation|active|2||f",
+          "release|active|3||f",
+          "release|active|1||f"
+        ]
+      },
+      "expected": {
+        "ledger": [
+          "9007199254750893|12|3"
+        ],
+        "recovery": [
+          "activation|active|2||f",
+          "activation|active|2||f",
+          "release|active|3||f",
+          "release|active|1||f"
+        ]
+      },
+      "fixture": "fresh",
+      "id": "billing.worker.reconciliation",
+      "issue": "KEL-268",
+      "result": "pass"
+    },
+    {
+      "actual": {
+        "first": [
+          "resume|pending|1|academic service returned status code 503|t"
+        ],
+        "lifecycle": [
+          "resume|active|3||f"
+        ],
+        "resumeCalls": 3
+      },
+      "expected": {
+        "first": [
+          "resume|processing|1||f"
+        ],
+        "lifecycle": [
+          "resume|active|2||f"
+        ],
+        "resumeCalls": 2
+      },
+      "fixture": "fresh",
+      "id": "billing.worker.lifecycle",
+      "issue": "KEL-268",
+      "result": "lease-precision-difference"
+    },
+    {
+      "actual": {
+        "refund": [
+          "completed|1|",
+          "completed|1|",
+          "completed|1|"
+        ]
+      },
+      "expected": {
+        "refund": [
+          "completed|1|",
+          "completed|1|",
+          "completed|1|"
+        ]
+      },
+      "fixture": "fresh",
+      "id": "billing.worker.refund",
+      "issue": "KEL-268",
+      "result": "pass"
+    },
+    {
+      "actual": "f10d745fa267b480f53d89690e5df41c5f51a4813f04b4f18d1f01c01a067f62",
+      "expected": "f10d745fa267b480f53d89690e5df41c5f51a4813f04b4f18d1f01c01a067f62",
+      "fixture": "legacy",
+      "id": "gateway.http.get.b1d3177c6c7a3f72",
+      "identity": "go",
+      "issue": "KEL-241",
+      "requests": 4,
+      "result": "pass"
+    },
+    {
+      "actual": "9dfb2dd18a0a6e24f6f17d6201bfec4b67f74f48b069dd568494a6a19facafe4",
+      "expected": "9dfb2dd18a0a6e24f6f17d6201bfec4b67f74f48b069dd568494a6a19facafe4",
+      "fixture": "legacy",
+      "id": "gateway.http.get.c9200c303079023d",
+      "identity": "go",
+      "issue": "KEL-241",
+      "requests": 8,
+      "result": "pass"
+    },
+    {
+      "actual": "ca20fe06e3df885557c03a0840383f62e33d26eacedd6af1f4f75a48a786b7ae",
+      "expected": "ca20fe06e3df885557c03a0840383f62e33d26eacedd6af1f4f75a48a786b7ae",
+      "fixture": "legacy",
+      "id": "gateway.http.get.388e6f6f369e285e",
+      "identity": "go",
+      "issue": "KEL-241",
+      "requests": 5,
+      "result": "pass"
+    },
+    {
+      "actual": "0b8676f54acdd7b0ed0cbd23707b4bd4293ea9ee09bb0cccc941e6e35fb840bf",
+      "expected": "0b8676f54acdd7b0ed0cbd23707b4bd4293ea9ee09bb0cccc941e6e35fb840bf",
+      "fixture": "legacy",
+      "id": "gateway.http.get.699e13e98f558bee",
+      "identity": "go",
+      "issue": "KEL-241",
+      "requests": 4,
+      "result": "pass"
+    },
+    {
+      "actual": "dc8b0a7a97172652204cf2f1c4504a1511b526bcd9bf34f5041b59bedd4a92f5",
+      "expected": "dc8b0a7a97172652204cf2f1c4504a1511b526bcd9bf34f5041b59bedd4a92f5",
+      "fixture": "legacy",
+      "id": "gateway.http.get.cba35342d1430d48",
+      "identity": "go",
+      "issue": "KEL-241",
+      "requests": 7,
+      "result": "pass"
+    },
+    {
+      "actual": "10f2993bbf938f459731faa06f6a7e0ed247cd6ca40153203e3de490f79da640",
+      "expected": "10f2993bbf938f459731faa06f6a7e0ed247cd6ca40153203e3de490f79da640",
+      "fixture": "legacy",
+      "id": "billing.internal.reconciliations",
+      "identity": "go",
+      "issue": "KEL-241",
+      "requests": 5,
+      "result": "pass"
+    },
+    {
+      "actual": "fcd6fa5c0e2539195e6f891e53f5ae7a09cb4a7731f6c21d9f1403d2dbcba695",
+      "expected": "fcd6fa5c0e2539195e6f891e53f5ae7a09cb4a7731f6c21d9f1403d2dbcba695",
+      "fixture": "legacy",
+      "id": "billing.internal.subscription-lifecycle",
+      "identity": "go",
+      "issue": "KEL-241",
+      "requests": 5,
+      "result": "pass"
+    },
+    {
+      "actual": "dd4a5dfdc9e3e56d836eaeac7f44f2614fc1bbeb22efcbfa73160e58cf1a2a52",
+      "expected": "dd4a5dfdc9e3e56d836eaeac7f44f2614fc1bbeb22efcbfa73160e58cf1a2a52",
+      "fixture": "legacy",
+      "id": "gateway.http.get.6077b68881f02dc8",
+      "identity": "go",
+      "issue": "KEL-241",
+      "requests": 5,
+      "result": "pass"
+    },
+    {
+      "actual": "bfc56aa57c353255dc10aa18259a50d21e22287dd293e568261c6c5d1d138594",
+      "expected": "bfc56aa57c353255dc10aa18259a50d21e22287dd293e568261c6c5d1d138594",
+      "fixture": "legacy",
+      "id": "gateway.http.get.e3bd50e0f8ea6226",
+      "identity": "go",
+      "issue": "KEL-241",
+      "requests": 10,
+      "result": "pass"
+    },
+    {
+      "actual": "61810a2b1db3c022a7546981fcf772926c2edb887ceb01f4f67bf567c1b8af96",
+      "expected": "61810a2b1db3c022a7546981fcf772926c2edb887ceb01f4f67bf567c1b8af96",
+      "fixture": "legacy",
+      "id": "gateway.http.get.4044ae7e09327235",
+      "identity": "go",
+      "issue": "KEL-241",
+      "requests": 6,
+      "result": "pass"
+    },
+    {
+      "actual": "991f9aa4270ad787d95fb89299c2a97b0cf6bb7c13e0adc4abbdd57fa7e45db5",
+      "expected": "991f9aa4270ad787d95fb89299c2a97b0cf6bb7c13e0adc4abbdd57fa7e45db5",
+      "fixture": "legacy",
+      "id": "gateway.http.get.3cb448433df6cce5",
+      "identity": "go",
+      "issue": "KEL-241",
+      "requests": 4,
+      "result": "pass"
+    },
+    {
+      "actual": "ea97cd61e151b3964bac0043f0e3a6efaaed269239b44f7d7dc1607ac821e3e0",
+      "expected": "ea97cd61e151b3964bac0043f0e3a6efaaed269239b44f7d7dc1607ac821e3e0",
+      "fixture": "legacy",
+      "id": "gateway.http.get.9eac89bb8182a465",
+      "identity": "go",
+      "issue": "KEL-241",
+      "requests": 4,
+      "result": "pass"
+    },
+    {
+      "actual": "efb5ecc80d7d08fe2bf4357e7ba7ec39dba1e5112e7cff83b1ab7906d48d85d2",
+      "expected": "efb5ecc80d7d08fe2bf4357e7ba7ec39dba1e5112e7cff83b1ab7906d48d85d2",
+      "fixture": "legacy",
+      "id": "gateway.http.get.ecc57e51b9f9b908",
+      "identity": "go",
+      "issue": "KEL-241",
+      "requests": 6,
+      "result": "pass"
+    },
+    {
+      "actual": "b542de66b5b662533fbf68ac80726207a8b4bb050aa9988c1b6637a143e00e5d",
+      "expected": "b542de66b5b662533fbf68ac80726207a8b4bb050aa9988c1b6637a143e00e5d",
+      "fixture": "legacy",
+      "id": "gateway.http.get.81ef924df5b6d9e4",
+      "identity": "go",
+      "issue": "KEL-241",
+      "requests": 4,
+      "result": "pass"
+    },
+    {
+      "actual": "f10d745fa267b480f53d89690e5df41c5f51a4813f04b4f18d1f01c01a067f62",
+      "expected": "f10d745fa267b480f53d89690e5df41c5f51a4813f04b4f18d1f01c01a067f62",
+      "fixture": "legacy",
+      "id": "gateway.http.get.b1d3177c6c7a3f72",
+      "identity": "rust",
+      "issue": "KEL-241",
+      "requests": 4,
+      "result": "pass"
+    },
+    {
+      "actual": "9dfb2dd18a0a6e24f6f17d6201bfec4b67f74f48b069dd568494a6a19facafe4",
+      "expected": "9dfb2dd18a0a6e24f6f17d6201bfec4b67f74f48b069dd568494a6a19facafe4",
+      "fixture": "legacy",
+      "id": "gateway.http.get.c9200c303079023d",
+      "identity": "rust",
+      "issue": "KEL-241",
+      "requests": 8,
+      "result": "pass"
+    },
+    {
+      "actual": "ca20fe06e3df885557c03a0840383f62e33d26eacedd6af1f4f75a48a786b7ae",
+      "expected": "ca20fe06e3df885557c03a0840383f62e33d26eacedd6af1f4f75a48a786b7ae",
+      "fixture": "legacy",
+      "id": "gateway.http.get.388e6f6f369e285e",
+      "identity": "rust",
+      "issue": "KEL-241",
+      "requests": 5,
+      "result": "pass"
+    },
+    {
+      "actual": "0b8676f54acdd7b0ed0cbd23707b4bd4293ea9ee09bb0cccc941e6e35fb840bf",
+      "expected": "0b8676f54acdd7b0ed0cbd23707b4bd4293ea9ee09bb0cccc941e6e35fb840bf",
+      "fixture": "legacy",
+      "id": "gateway.http.get.699e13e98f558bee",
+      "identity": "rust",
+      "issue": "KEL-241",
+      "requests": 4,
+      "result": "pass"
+    },
+    {
+      "actual": "dc8b0a7a97172652204cf2f1c4504a1511b526bcd9bf34f5041b59bedd4a92f5",
+      "expected": "dc8b0a7a97172652204cf2f1c4504a1511b526bcd9bf34f5041b59bedd4a92f5",
+      "fixture": "legacy",
+      "id": "gateway.http.get.cba35342d1430d48",
+      "identity": "rust",
+      "issue": "KEL-241",
+      "requests": 7,
+      "result": "pass"
+    },
+    {
+      "actual": "10f2993bbf938f459731faa06f6a7e0ed247cd6ca40153203e3de490f79da640",
+      "expected": "10f2993bbf938f459731faa06f6a7e0ed247cd6ca40153203e3de490f79da640",
+      "fixture": "legacy",
+      "id": "billing.internal.reconciliations",
+      "identity": "rust",
+      "issue": "KEL-241",
+      "requests": 5,
+      "result": "pass"
+    },
+    {
+      "actual": "fcd6fa5c0e2539195e6f891e53f5ae7a09cb4a7731f6c21d9f1403d2dbcba695",
+      "expected": "fcd6fa5c0e2539195e6f891e53f5ae7a09cb4a7731f6c21d9f1403d2dbcba695",
+      "fixture": "legacy",
+      "id": "billing.internal.subscription-lifecycle",
+      "identity": "rust",
+      "issue": "KEL-241",
+      "requests": 5,
+      "result": "pass"
+    },
+    {
+      "actual": "dd4a5dfdc9e3e56d836eaeac7f44f2614fc1bbeb22efcbfa73160e58cf1a2a52",
+      "expected": "dd4a5dfdc9e3e56d836eaeac7f44f2614fc1bbeb22efcbfa73160e58cf1a2a52",
+      "fixture": "legacy",
+      "id": "gateway.http.get.6077b68881f02dc8",
+      "identity": "rust",
+      "issue": "KEL-241",
+      "requests": 5,
+      "result": "pass"
+    },
+    {
+      "actual": "bfc56aa57c353255dc10aa18259a50d21e22287dd293e568261c6c5d1d138594",
+      "expected": "bfc56aa57c353255dc10aa18259a50d21e22287dd293e568261c6c5d1d138594",
+      "fixture": "legacy",
+      "id": "gateway.http.get.e3bd50e0f8ea6226",
+      "identity": "rust",
+      "issue": "KEL-241",
+      "requests": 10,
+      "result": "pass"
+    },
+    {
+      "actual": "61810a2b1db3c022a7546981fcf772926c2edb887ceb01f4f67bf567c1b8af96",
+      "expected": "61810a2b1db3c022a7546981fcf772926c2edb887ceb01f4f67bf567c1b8af96",
+      "fixture": "legacy",
+      "id": "gateway.http.get.4044ae7e09327235",
+      "identity": "rust",
+      "issue": "KEL-241",
+      "requests": 6,
+      "result": "pass"
+    },
+    {
+      "actual": "991f9aa4270ad787d95fb89299c2a97b0cf6bb7c13e0adc4abbdd57fa7e45db5",
+      "expected": "991f9aa4270ad787d95fb89299c2a97b0cf6bb7c13e0adc4abbdd57fa7e45db5",
+      "fixture": "legacy",
+      "id": "gateway.http.get.3cb448433df6cce5",
+      "identity": "rust",
+      "issue": "KEL-241",
+      "requests": 4,
+      "result": "pass"
+    },
+    {
+      "actual": "ea97cd61e151b3964bac0043f0e3a6efaaed269239b44f7d7dc1607ac821e3e0",
+      "expected": "ea97cd61e151b3964bac0043f0e3a6efaaed269239b44f7d7dc1607ac821e3e0",
+      "fixture": "legacy",
+      "id": "gateway.http.get.9eac89bb8182a465",
+      "identity": "rust",
+      "issue": "KEL-241",
+      "requests": 4,
+      "result": "pass"
+    },
+    {
+      "actual": "efb5ecc80d7d08fe2bf4357e7ba7ec39dba1e5112e7cff83b1ab7906d48d85d2",
+      "expected": "efb5ecc80d7d08fe2bf4357e7ba7ec39dba1e5112e7cff83b1ab7906d48d85d2",
+      "fixture": "legacy",
+      "id": "gateway.http.get.ecc57e51b9f9b908",
+      "identity": "rust",
+      "issue": "KEL-241",
+      "requests": 6,
+      "result": "pass"
+    },
+    {
+      "actual": "b542de66b5b662533fbf68ac80726207a8b4bb050aa9988c1b6637a143e00e5d",
+      "expected": "b542de66b5b662533fbf68ac80726207a8b4bb050aa9988c1b6637a143e00e5d",
+      "fixture": "legacy",
+      "id": "gateway.http.get.81ef924df5b6d9e4",
+      "identity": "rust",
+      "issue": "KEL-241",
+      "requests": 4,
+      "result": "pass"
+    },
+    {
+      "actual": {
+        "provider": [
+          [
+            10000,
+            "VC",
+            20160
+          ]
+        ],
+        "renewal": [
+          "pending|10000|0|0|10000|1|t|t"
+        ],
+        "subscription": [
+          "active|0"
+        ]
+      },
+      "expected": {
+        "provider": [
+          [
+            10000,
+            "VC",
+            20160
+          ]
+        ],
+        "renewal": [
+          "pending|10000|0|0|10000|1|t|t"
+        ],
+        "subscription": [
+          "active|0"
+        ]
+      },
+      "fixture": "legacy",
+      "id": "billing.worker.renewal",
+      "issue": "KEL-268",
+      "result": "pass"
+    },
+    {
+      "actual": {
+        "inquiries": 1,
+        "latePayment": "active",
+        "overdue": "suspended",
+        "staleClaim": "pending"
+      },
+      "expected": {
+        "inquiries": 1,
+        "latePayment": "active",
+        "overdue": "suspended",
+        "staleClaim": "pending"
+      },
+      "fixture": "legacy",
+      "id": "billing.worker.grace",
+      "issue": "KEL-268",
+      "result": "pass"
+    },
+    {
+      "actual": {
+        "expiry": [
+          "order-5|paid|t|f",
+          "order-504|expired|t|f",
+          "order-6|expired|t|f"
+        ],
+        "ledger": [
+          "9007199254750893|12|3"
+        ],
+        "voucher": [
+          "1"
+        ]
+      },
+      "expected": {
+        "expiry": [
+          "order-5|paid|t|f",
+          "order-504|expired|t|f",
+          "order-6|expired|t|f"
+        ],
+        "ledger": [
+          "9007199254750893|12|3"
+        ],
+        "voucher": [
+          "1"
+        ]
+      },
+      "fixture": "legacy",
+      "id": "billing.worker.expiry",
+      "issue": "KEL-268",
+      "result": "pass"
+    },
+    {
+      "actual": {
+        "email": [
+          [
+            "Link pembayaran kelas private",
+            "private-payment/00000000-0000-4000-8000-000000000503/e7cdd9c03e3062a35328dfe2eab6fbdce3c39b75b39b8d170de4fb2126648ec4"
+          ],
+          [
+            "Payment link subscription",
+            null
+          ],
+          [
+            "Payment reminder subscription",
+            null
+          ],
+          [
+            "Pembayaran berhasil",
+            null
+          ]
+        ],
+        "private": [
+          "t|t"
+        ]
+      },
+      "expected": {
+        "email": [
+          [
+            "Link pembayaran kelas private",
+            "private-payment/00000000-0000-4000-8000-000000000503/e7cdd9c03e3062a35328dfe2eab6fbdce3c39b75b39b8d170de4fb2126648ec4"
+          ],
+          [
+            "Payment link subscription",
+            null
+          ],
+          [
+            "Payment reminder subscription",
+            null
+          ],
+          [
+            "Pembayaran berhasil",
+            null
+          ]
+        ],
+        "private": [
+          "t|t"
+        ]
+      },
+      "fixture": "legacy",
+      "id": "billing.worker.private-email",
+      "issue": "KEL-268",
+      "result": "pass"
+    },
+    {
+      "actual": {
+        "ledger": [
+          "9007199254750893|12|3"
+        ],
+        "recovery": [
+          "activation|active|2||f",
+          "activation|active|2||f",
+          "release|active|3||f",
+          "release|active|1||f"
+        ]
+      },
+      "expected": {
+        "ledger": [
+          "9007199254750893|12|3"
+        ],
+        "recovery": [
+          "activation|active|2||f",
+          "activation|active|2||f",
+          "release|active|3||f",
+          "release|active|1||f"
+        ]
+      },
+      "fixture": "legacy",
+      "id": "billing.worker.reconciliation",
+      "issue": "KEL-268",
+      "result": "pass"
+    },
+    {
+      "actual": {
+        "first": [
+          "resume|pending|1|academic service returned status code 503|t"
+        ],
+        "lifecycle": [
+          "resume|active|3||f"
+        ],
+        "resumeCalls": 3
+      },
+      "expected": {
+        "first": [
+          "resume|processing|1||f"
+        ],
+        "lifecycle": [
+          "resume|active|2||f"
+        ],
+        "resumeCalls": 2
+      },
+      "fixture": "legacy",
+      "id": "billing.worker.lifecycle",
+      "issue": "KEL-268",
+      "result": "lease-precision-difference"
+    },
+    {
+      "actual": {
+        "refund": [
+          "completed|1|",
+          "completed|1|",
+          "completed|1|"
+        ]
+      },
+      "expected": {
+        "refund": [
+          "completed|1|",
+          "completed|1|",
+          "completed|1|"
+        ]
+      },
+      "fixture": "legacy",
+      "id": "billing.worker.refund",
+      "issue": "KEL-268",
+      "result": "pass"
+    }
+  ],
+  "rustSha": "b646b91a43466a23fb2d81221d5393b9b78b71df"
+}
