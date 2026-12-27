@@ -326,6 +326,11 @@ def generate(repo, revision):
                  'issue': 'KEL-265', 'guard': 'internal-credential', 'service': 'billing',
                  'goSha': pins['KEL-261']['go'], 'evidence': 'cmd/server/routes.go:115'},
             ],
+            'chatIntegrationContracts': [
+                {'id': 'chat.integration.' + name, 'owner': 'chat-rust', 'issue': 'KEL-237'}
+                for name in ('switch-go-rust-go', 'inflight-response-lost', 'membership-revoke-queued',
+                             'ticket-stale-across-switch', 'web-reconnect-cross-runtime', 'coverage-audit')
+            ],
             'configuration': {'source': config_path, 'keys': keys},
             'runtime': {'source': 'cmd/server/main.go', 'workers': [], 'migrations': [],
                         'cli': ['server'], 'dependencies': ['identity', 'academic', 'billing', 'chat', 'redis'],

@@ -312,6 +312,38 @@
       "service": "billing"
     }
   ],
+  "chatIntegrationContracts": [
+    {
+      "id": "chat.integration.switch-go-rust-go",
+      "issue": "KEL-237",
+      "owner": "chat-rust"
+    },
+    {
+      "id": "chat.integration.inflight-response-lost",
+      "issue": "KEL-237",
+      "owner": "chat-rust"
+    },
+    {
+      "id": "chat.integration.membership-revoke-queued",
+      "issue": "KEL-237",
+      "owner": "chat-rust"
+    },
+    {
+      "id": "chat.integration.ticket-stale-across-switch",
+      "issue": "KEL-237",
+      "owner": "chat-rust"
+    },
+    {
+      "id": "chat.integration.web-reconnect-cross-runtime",
+      "issue": "KEL-237",
+      "owner": "chat-rust"
+    },
+    {
+      "id": "chat.integration.coverage-audit",
+      "issue": "KEL-237",
+      "owner": "chat-rust"
+    }
+  ],
   "chatInternalContracts": [
     {
       "evidence": "cmd/server/main.go:115",

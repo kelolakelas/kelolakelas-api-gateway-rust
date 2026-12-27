@@ -7,7 +7,11 @@ fail() { printf '%s\n' "$*" >&2; exit 1; }
 operation=$3
 # --- KEL-236 integration gate inputs (sandbox-only; input-only) ---
 if [ "$operation" = integration-inputs ]; then
-    [ "$5" = 236 ] || fail 'integration-inputs is declared only for 236'
+    if [ "$5" = 237 ]; then
+    printf '%s\n' '{"version":"kel.leaf-inputs/v1","issue":"KEL-237","binary":"chat-server","contracts":["chat.integration.switch-go-rust-go","chat.integration.inflight-response-lost","chat.integration.membership-revoke-queued","chat.integration.ticket-stale-across-switch","chat.integration.web-reconnect-cross-runtime","chat.integration.coverage-audit"]}'
+        exit 0
+    fi
+    [ "$5" = 236 ] || fail 'integration-inputs is declared only for 236 and 237'
     printf '%s\n' '{"version":"kel.leaf-inputs/v1","issue":"KEL-236","binary":"kel-gateway","contracts":["gateway.integration.drain-active-http","gateway.integration.drain-active-ws","gateway.integration.timeout-active","gateway.integration.nextjs-roundtrip","gateway.integration.config-limits","gateway.integration.coverage-audit"]}'
     exit 0
 fi
