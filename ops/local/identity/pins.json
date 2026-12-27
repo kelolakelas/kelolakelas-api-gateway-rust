@@ -1,0 +1,19 @@
+{
+  "identity": {
+    "go": "b38991a1c95295262061973f97867901958c135c",
+    "rust": "97e688ccb1d4dfed8e7ffe46c05c827d71a7c94c"
+  },
+  "gateway": "4168e98cac87b9ef7f700b79da5108e5f7173227",
+  "academic": {
+    "go": "b5b197a062971e165b73ff9163ca4483514251ac",
+    "rust": "594d553986cd48c16a3c8544b5535d4d992fdf90"
+  },
+  "billing": {
+    "go": "147226cd1640d2baa21eb80302303cbdb48e3232",
+    "rust": "0f22403eb784ea06a6e6a328a705d92572df495e"
+  },
+  "chat": {
+    "go": "2ddc1be448accd14353ec82a534e4eab6d2faa03",
+    "rust": "c5480fd97b78da0faa39c5ffc64ba8e7126796a0"
+  }
+}

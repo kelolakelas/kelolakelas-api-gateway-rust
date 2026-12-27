@@ -1,0 +1,1873 @@
+{
+  "pins": {
+    "identity": {
+      "go": "b38991a1c95295262061973f97867901958c135c",
+      "rust": "97e688ccb1d4dfed8e7ffe46c05c827d71a7c94c"
+    },
+    "gateway": "4168e98cac87b9ef7f700b79da5108e5f7173227",
+    "academic": {
+      "go": "b5b197a062971e165b73ff9163ca4483514251ac",
+      "rust": "594d553986cd48c16a3c8544b5535d4d992fdf90"
+    },
+    "billing": {
+      "go": "147226cd1640d2baa21eb80302303cbdb48e3232",
+      "rust": "0f22403eb784ea06a6e6a328a705d92572df495e"
+    },
+    "chat": {
+      "go": "2ddc1be448accd14353ec82a534e4eab6d2faa03",
+      "rust": "c5480fd97b78da0faa39c5ffc64ba8e7126796a0"
+    }
+  },
+  "descriptor": {
+    "owner": "identity-rust",
+    "goSha": "b38991a1c95295262061973f97867901958c135c",
+    "tenantDescriptor": "801ea85a74e01c1e1de6481e493e5324e6af7337bf82d360395a39c50c08c830",
+    "methods": [
+      {
+        "path": "/tenant.TenantService/ValidateTenantStatus",
+        "input": "tenant.ValidateTenantRequest",
+        "output": "tenant.ValidateTenantResponse"
+      },
+      {
+        "path": "/tenant.TenantService/GetTenantPublicInfo",
+        "input": "tenant.TenantPublicInfoRequest",
+        "output": "tenant.TenantPublicInfoResponse"
+      },
+      {
+        "path": "/tenant.PermissionService/CheckPermission",
+        "input": "google.protobuf.Struct",
+        "output": "google.protobuf.Struct"
+      },
+      {
+        "path": "/tenant.MembershipService/CheckActiveMembership",
+        "input": "google.protobuf.Struct",
+        "output": "google.protobuf.Struct"
+      },
+      {
+        "path": "/tenant.CatalogPolicyService/GetPublicCatalogPolicy",
+        "input": "google.protobuf.Struct",
+        "output": "google.protobuf.Struct"
+      },
+      {
+        "path": "/tenant.FeePolicyService/GetPlatformFeePolicy",
+        "input": "google.protobuf.Struct",
+        "output": "google.protobuf.Struct"
+      },
+      {
+        "path": "/tenant.PlatformAdminService/CheckActive",
+        "input": "google.protobuf.Struct",
+        "output": "google.protobuf.Struct"
+      }
+    ]
+  },
+  "results": [
+    {
+      "id": "gateway.http.post.e85da6a20e39d63d",
+      "fixture": "fresh",
+      "expected": "e1122722453562837cb99d7075e32bf3ff04e2ad4c1419c7ac3fcc79b056c55f",
+      "actual": "e1122722453562837cb99d7075e32bf3ff04e2ad4c1419c7ac3fcc79b056c55f",
+      "status": [
+        201
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.post.f891fc0f43dab041",
+      "fixture": "fresh",
+      "expected": "e628f7c7dd9e67034d6098c7910809e31c1c4f46ae664da13028669c2e94f23a",
+      "actual": "e628f7c7dd9e67034d6098c7910809e31c1c4f46ae664da13028669c2e94f23a",
+      "status": [
+        200,
+        200,
+        200,
+        200,
+        401,
+        401,
+        401,
+        200,
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.post.b83b26403c67a529",
+      "fixture": "fresh",
+      "expected": "0123fc225338d7512ea177eba11569d99eb63e0c8e6b34ba7dea2005522b2a1f",
+      "actual": "0123fc225338d7512ea177eba11569d99eb63e0c8e6b34ba7dea2005522b2a1f",
+      "status": [
+        200,
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.post.81e9c8987722bdd4",
+      "fixture": "fresh",
+      "expected": "4eb42d6abdac96e13383fc426a5ceeb2a771dc6cc4595ce4f6c0cd97aafd5873",
+      "actual": "4eb42d6abdac96e13383fc426a5ceeb2a771dc6cc4595ce4f6c0cd97aafd5873",
+      "status": [
+        200,
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "identity.internal.session-check",
+      "fixture": "fresh",
+      "expected": "28b3928cbe759d56793c7d9b10489fe20d04f4c43ab2b6fec43f0eb24996d4f5",
+      "actual": "28b3928cbe759d56793c7d9b10489fe20d04f4c43ab2b6fec43f0eb24996d4f5",
+      "status": [
+        204,
+        204,
+        401,
+        401,
+        204,
+        401,
+        204,
+        204,
+        401,
+        401,
+        204
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.get.88800506c2a6cd23",
+      "fixture": "fresh",
+      "expected": "14ba9614f705b125e799c730a9bbe4cf157a42a2e85c23c01ae726704f6c586e",
+      "actual": "14ba9614f705b125e799c730a9bbe4cf157a42a2e85c23c01ae726704f6c586e",
+      "status": [
+        401,
+        200,
+        403,
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.post.69fd8e80ec8dcead",
+      "fixture": "fresh",
+      "expected": "299565e208fecd23ac6f59e8b3a82083c4ce57be6982120c7947ddf3134d875f",
+      "actual": "299565e208fecd23ac6f59e8b3a82083c4ce57be6982120c7947ddf3134d875f",
+      "status": [
+        403,
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.post.26f2fef629461db4",
+      "fixture": "fresh",
+      "expected": "97aa9b703084308874bc3ad617f0d5dc0a0e5ba5d64ad3e2d635ff87106f9de3",
+      "actual": "97aa9b703084308874bc3ad617f0d5dc0a0e5ba5d64ad3e2d635ff87106f9de3",
+      "status": [
+        200,
+        401,
+        401,
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.get.16e83e9197908807",
+      "fixture": "fresh",
+      "expected": "9a2bbb8724febdcee89317aae9a52fa40bbebeefdba8e0279992c4294de6392b",
+      "actual": "9a2bbb8724febdcee89317aae9a52fa40bbebeefdba8e0279992c4294de6392b",
+      "status": [
+        200,
+        200,
+        401
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.post.c3a7101965ddb1ca",
+      "fixture": "fresh",
+      "expected": "f78c19779d4b834577b6515e11cd037e4f6b10ed7fb4a3145ddbb294331184d9",
+      "actual": "f78c19779d4b834577b6515e11cd037e4f6b10ed7fb4a3145ddbb294331184d9",
+      "status": [
+        200,
+        200,
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.post.183971c6f85a75b5",
+      "fixture": "fresh",
+      "expected": "4ee6d634491e472a95c0d5f86791b5e374bab2b34dabf8dc3dda380cb6f601e3",
+      "actual": "4ee6d634491e472a95c0d5f86791b5e374bab2b34dabf8dc3dda380cb6f601e3",
+      "status": [
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.post.cb285c1b12d1a37c",
+      "fixture": "fresh",
+      "expected": "0b892fa4f47fb1abc776085a8c8d4ed35495cd357f1f6ecdb9a9f1557fbe8ab7",
+      "actual": "0b892fa4f47fb1abc776085a8c8d4ed35495cd357f1f6ecdb9a9f1557fbe8ab7",
+      "status": [
+        200,
+        400,
+        200,
+        400
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.get.04431c99eeda51c5",
+      "fixture": "fresh",
+      "expected": "4217989401e85bc7f581f218a95ce8fd73efb598ce95801c533b19b53272af11",
+      "actual": "4217989401e85bc7f581f218a95ce8fd73efb598ce95801c533b19b53272af11",
+      "status": [
+        403,
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.get.7d3cdc5d7a7ab35f",
+      "fixture": "fresh",
+      "expected": "62eab3dae24147c5020e7880c51d28a81ecda475b34fe9f4243bc51387772f34",
+      "actual": "62eab3dae24147c5020e7880c51d28a81ecda475b34fe9f4243bc51387772f34",
+      "status": [
+        401,
+        200,
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.get.7e83657addf46a08",
+      "fixture": "fresh",
+      "expected": "df890cb04f7e6ee626899018610c021d052aab4d048c653decd91bf4771fb284",
+      "actual": "df890cb04f7e6ee626899018610c021d052aab4d048c653decd91bf4771fb284",
+      "status": [
+        400,
+        200,
+        200,
+        200,
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.post.f0f872d7865f5899",
+      "fixture": "fresh",
+      "expected": "47c0c5ee72883ca4ee6e2efac7b1c1b7c0c68f6482e8c60505d2bc2cfa96d1da",
+      "actual": "47c0c5ee72883ca4ee6e2efac7b1c1b7c0c68f6482e8c60505d2bc2cfa96d1da",
+      "status": [
+        400,
+        409,
+        400,
+        201
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.get.48e11d37928c1ca0",
+      "fixture": "fresh",
+      "expected": "820614469b220438ed328028f68dbf53b403463ce178ca0ae784b83e58c2b31d",
+      "actual": "820614469b220438ed328028f68dbf53b403463ce178ca0ae784b83e58c2b31d",
+      "status": [
+        200,
+        200,
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.get.6051e64911eaf3e5",
+      "fixture": "fresh",
+      "expected": "9d0976ab76ab750c7d63a66fe166503d94ceedd9d6be55f3e23af323786b59d9",
+      "actual": "9d0976ab76ab750c7d63a66fe166503d94ceedd9d6be55f3e23af323786b59d9",
+      "status": [
+        200,
+        200,
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.post.7d3cdc5d7a7ab35f",
+      "fixture": "fresh",
+      "expected": "13af4931783d9158ae3143ce288c0ba3a2f8ac5aa04c090e2231b9ae70fefa3c",
+      "actual": "13af4931783d9158ae3143ce288c0ba3a2f8ac5aa04c090e2231b9ae70fefa3c",
+      "status": [
+        400,
+        400,
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.post.61941c28e198714c",
+      "fixture": "fresh",
+      "expected": "3593ff86ff5705432ca8de23ea5ba920c376b95735f5bfd025b1f2da3a740e59",
+      "actual": "3593ff86ff5705432ca8de23ea5ba920c376b95735f5bfd025b1f2da3a740e59",
+      "status": [
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.post.9563e3fcc2f9b433",
+      "fixture": "fresh",
+      "expected": "d5aff45913550b9d6f52fcc2e00d99ee1c50355575d5a013d0e5985c73ffda9a",
+      "actual": "d5aff45913550b9d6f52fcc2e00d99ee1c50355575d5a013d0e5985c73ffda9a",
+      "status": [
+        201,
+        201,
+        201,
+        201
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.post.ef7f09125c3a81ba",
+      "fixture": "fresh",
+      "expected": "16cf2395b4232416c46d4db3eb77cc71279cede8a7a1219ef25c67d46758b44a",
+      "actual": "16cf2395b4232416c46d4db3eb77cc71279cede8a7a1219ef25c67d46758b44a",
+      "status": [
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.post.daefa743383c78cb",
+      "fixture": "fresh",
+      "expected": "6457cedcea44584b9e4a5906b64cc4bd90a2bf5da7ba3492adcd8c8595b2626d",
+      "actual": "6457cedcea44584b9e4a5906b64cc4bd90a2bf5da7ba3492adcd8c8595b2626d",
+      "status": [
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.post.65fbf6d6cda61ead",
+      "fixture": "fresh",
+      "expected": "9aeefcc7a25a2f2a2938d0343574bad18c5ebbc344e4fdcf00a988efa76236a6",
+      "actual": "9aeefcc7a25a2f2a2938d0343574bad18c5ebbc344e4fdcf00a988efa76236a6",
+      "status": [
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.get.5b0343a7b4f0d9a6",
+      "fixture": "fresh",
+      "expected": "5e1afee744eb1c54e31362d233d58f416cc8f3adc0870d829c0b55c33d8592a9",
+      "actual": "5e1afee744eb1c54e31362d233d58f416cc8f3adc0870d829c0b55c33d8592a9",
+      "status": [
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.post.c331b735848456a2",
+      "fixture": "fresh",
+      "expected": "8388662d959dda750c8bffdb1b4b853d7b15e54159c1ee8f794aa0a50e737518",
+      "actual": "8388662d959dda750c8bffdb1b4b853d7b15e54159c1ee8f794aa0a50e737518",
+      "status": [
+        200,
+        409,
+        409,
+        409,
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.post.5c6c9b0ab73cea3c",
+      "fixture": "fresh",
+      "expected": "effdcc0998f2b76504a36da8c7bba3261c73672fb19ae87ca251467b805a0257",
+      "actual": "effdcc0998f2b76504a36da8c7bba3261c73672fb19ae87ca251467b805a0257",
+      "status": [
+        400,
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.post.88d3b243b9569cd6",
+      "fixture": "fresh",
+      "expected": "737ac8e97188751ce36e6dd9432c93a5386c9ac3fd4ffd90471aacbeb00f2e14",
+      "actual": "737ac8e97188751ce36e6dd9432c93a5386c9ac3fd4ffd90471aacbeb00f2e14",
+      "status": [
+        201,
+        409,
+        201
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.get.46a391587192ed99",
+      "fixture": "fresh",
+      "expected": "d0a4f804f4fb3fd5214dbafd7d724dee8feb2f8394092c7dd4f65fe19f69f905",
+      "actual": "d0a4f804f4fb3fd5214dbafd7d724dee8feb2f8394092c7dd4f65fe19f69f905",
+      "status": [
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.get.a95eadef807a21e7",
+      "fixture": "fresh",
+      "expected": "39dec5f1f50b3a25b06886e5da420c2a32e67847b5df4927c933b16588a96c68",
+      "actual": "39dec5f1f50b3a25b06886e5da420c2a32e67847b5df4927c933b16588a96c68",
+      "status": [
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.get.a2ae73be064f82b6",
+      "fixture": "fresh",
+      "expected": "eb105020bb6e62353c8216503f49828bda1c9ca78f12577ec0f14fa3b7e27b0f",
+      "actual": "eb105020bb6e62353c8216503f49828bda1c9ca78f12577ec0f14fa3b7e27b0f",
+      "status": [
+        200,
+        403,
+        200,
+        200,
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.post.a2ae73be064f82b6",
+      "fixture": "fresh",
+      "expected": "24c51459e015e5a2947810dfc2120f5a550f5e139322c9f96de916a3d8c7ec65",
+      "actual": "24c51459e015e5a2947810dfc2120f5a550f5e139322c9f96de916a3d8c7ec65",
+      "status": [
+        201,
+        409,
+        409,
+        400,
+        400,
+        400,
+        400,
+        403,
+        201,
+        201
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.patch.665a3c65f80d8abb",
+      "fixture": "fresh",
+      "expected": "1c1eb058d0085c5ddf67699263aecac765167ddc765b576eefa085bfa33174c1",
+      "actual": "1c1eb058d0085c5ddf67699263aecac765167ddc765b576eefa085bfa33174c1",
+      "status": [
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.patch.a95eadef807a21e7",
+      "fixture": "fresh",
+      "expected": "68cf9db0832d1bab1a9ce751c408d88e3635a99a0d18be07ac33030ed2cfbecd",
+      "actual": "68cf9db0832d1bab1a9ce751c408d88e3635a99a0d18be07ac33030ed2cfbecd",
+      "status": [
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.get.665a3c65f80d8abb",
+      "fixture": "fresh",
+      "expected": "860fa3b2c18a2606f278f6c95cc6f5c67d8eb5d40ada7aa9fe624579e6f97d61",
+      "actual": "860fa3b2c18a2606f278f6c95cc6f5c67d8eb5d40ada7aa9fe624579e6f97d61",
+      "status": [
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.put.bc0b84601126ce93",
+      "fixture": "fresh",
+      "expected": "36b08ef0ab2d1c29f4194bfbb6c4e6533f09056a631f683c88a4a54b8ed16b64",
+      "actual": "36b08ef0ab2d1c29f4194bfbb6c4e6533f09056a631f683c88a4a54b8ed16b64",
+      "status": [
+        200,
+        400
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.get.bc0b84601126ce93",
+      "fixture": "fresh",
+      "expected": "e584a39b897646ca309a57cfeac1d60f1cfb6f2fa22f8c4ab385ce6ca3237781",
+      "actual": "e584a39b897646ca309a57cfeac1d60f1cfb6f2fa22f8c4ab385ce6ca3237781",
+      "status": [
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.get.60e42da2561ed08e",
+      "fixture": "fresh",
+      "expected": "84a4b24716eee371dfd1fdb38645a71082c21d286b89ed455fc2a1ec81886d46",
+      "actual": "84a4b24716eee371dfd1fdb38645a71082c21d286b89ed455fc2a1ec81886d46",
+      "status": [
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.get.05aa95d92a2f9323",
+      "fixture": "fresh",
+      "expected": "0fa6095fe491ec45c0dc808b2f55895b0705cdb9d761f7eeec144bdbfb49e968",
+      "actual": "0fa6095fe491ec45c0dc808b2f55895b0705cdb9d761f7eeec144bdbfb49e968",
+      "status": [
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.get.5a0aa259f694703b",
+      "fixture": "fresh",
+      "expected": "e9c375ba7e05ebb6c96cb5ab12bbd1fed306181caa8ce61c8b9d80a6004d29ca",
+      "actual": "e9c375ba7e05ebb6c96cb5ab12bbd1fed306181caa8ce61c8b9d80a6004d29ca",
+      "status": [
+        200,
+        200,
+        403
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.post.60e42da2561ed08e",
+      "fixture": "fresh",
+      "expected": "52fef73f3aa5e1d80717e9a3a253909c3244cefb1d2543cc90980ed81103b8ca",
+      "actual": "52fef73f3aa5e1d80717e9a3a253909c3244cefb1d2543cc90980ed81103b8ca",
+      "status": [
+        201
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.put.4c2734f01c2deba8",
+      "fixture": "fresh",
+      "expected": "0b2bd414eb7a90e6f71080b336e828cd75bd5b4ebd7607c7cf9771d21df0a694",
+      "actual": "0b2bd414eb7a90e6f71080b336e828cd75bd5b4ebd7607c7cf9771d21df0a694",
+      "status": [
+        403,
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.post.47550d412e4d290c",
+      "fixture": "fresh",
+      "expected": "8eb8eae49950dcea87f2a0780a2731d15ff0c8338d5cd80d3b1f849869e3e00b",
+      "actual": "8eb8eae49950dcea87f2a0780a2731d15ff0c8338d5cd80d3b1f849869e3e00b",
+      "status": [
+        403,
+        201,
+        201,
+        201,
+        201,
+        201
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.get.47550d412e4d290c",
+      "fixture": "fresh",
+      "expected": "b7daff89e64c10b5107ebcbeed48fb6331a7bf4a5cb07c6c4141ff221a2cf22f",
+      "actual": "b7daff89e64c10b5107ebcbeed48fb6331a7bf4a5cb07c6c4141ff221a2cf22f",
+      "status": [
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.get.c7d3e28ea8fe6f21",
+      "fixture": "fresh",
+      "expected": "40a4b682bbe7973d3931d042eb9f181109d6559184cd5b45ae0a35077085bae9",
+      "actual": "40a4b682bbe7973d3931d042eb9f181109d6559184cd5b45ae0a35077085bae9",
+      "status": [
+        400,
+        200,
+        400,
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.post.decc809d8b50cf8b",
+      "fixture": "fresh",
+      "expected": "12b9c0b13270abd8c99435b6657d254bd477b7aff2df5dc3f3f92590eeca8a52",
+      "actual": "12b9c0b13270abd8c99435b6657d254bd477b7aff2df5dc3f3f92590eeca8a52",
+      "status": [
+        201,
+        400
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.get.5b4146f099a88db7",
+      "fixture": "fresh",
+      "expected": "f7451dfd4b105ce69af663cd8674775e3cb6cb2c356b16c54bbc797ce1c67fb8",
+      "actual": "f7451dfd4b105ce69af663cd8674775e3cb6cb2c356b16c54bbc797ce1c67fb8",
+      "status": [
+        200,
+        200,
+        403
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.get.a7497bcb5b5c366d",
+      "fixture": "fresh",
+      "expected": "776d315ccf27d15fc678a855de72c68ee018503687a3bcf8bb35bbbe9b4a3c10",
+      "actual": "776d315ccf27d15fc678a855de72c68ee018503687a3bcf8bb35bbbe9b4a3c10",
+      "status": [
+        200,
+        404
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.get.af1202a55aac69b5",
+      "fixture": "fresh",
+      "expected": "a3f8f085bcbb058fc8290cd11979362ca0ead7e1e2d1220a2ae2bde7ca98109c",
+      "actual": "a3f8f085bcbb058fc8290cd11979362ca0ead7e1e2d1220a2ae2bde7ca98109c",
+      "status": [
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.put.7b4ab94d111ff6d5",
+      "fixture": "fresh",
+      "expected": "cfdc9d03c67ac3b967d601056dfcc7ec739e332ee22bef3c4748b69d3525bece",
+      "actual": "cfdc9d03c67ac3b967d601056dfcc7ec739e332ee22bef3c4748b69d3525bece",
+      "status": [
+        409,
+        200,
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.delete.a7497bcb5b5c366d",
+      "fixture": "fresh",
+      "expected": "47342f2d2b108738160168e8e148b56d7bcf4e30659ad9bba11cf9cdd7ba39fc",
+      "actual": "47342f2d2b108738160168e8e148b56d7bcf4e30659ad9bba11cf9cdd7ba39fc",
+      "status": [
+        409,
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.delete.4c2734f01c2deba8",
+      "fixture": "fresh",
+      "expected": "0266a8b59f806227293b1ca090b4dd5d8bb659bb8215200be23c0989f7561cc2",
+      "actual": "0266a8b59f806227293b1ca090b4dd5d8bb659bb8215200be23c0989f7561cc2",
+      "status": [
+        409,
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.delete.636cb0d4e1b0b72c",
+      "fixture": "fresh",
+      "expected": "afdcfcf97cb2cbb16edbdec86e1c62210ee97cee94fbd56eedb6fa3def018be9",
+      "actual": "afdcfcf97cb2cbb16edbdec86e1c62210ee97cee94fbd56eedb6fa3def018be9",
+      "status": [
+        204
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "identity.runtime.health",
+      "fixture": "fresh",
+      "expected": "bcc6bb6d1f52854c2c6ac9b7fe3aee5abec9fc4197f207673b8a0dc1b3090424",
+      "actual": "bcc6bb6d1f52854c2c6ac9b7fe3aee5abec9fc4197f207673b8a0dc1b3090424",
+      "cases": [
+        "health"
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "identity.runtime.ready",
+      "fixture": "fresh",
+      "expected": "1a687c0c4caf4860655eacba2a7a747fe9d61b65ad203c6bca92bdc9cf7027d6",
+      "actual": "1a687c0c4caf4860655eacba2a7a747fe9d61b65ad203c6bca92bdc9cf7027d6",
+      "cases": [
+        "healthy",
+        "ready"
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "identity.runtime.grpc",
+      "fixture": "fresh",
+      "expected": "911f643c39543facf1781a2191fbbf5cb074bfb7a67714ceb78773e9fcef3cd5",
+      "actual": "911f643c39543facf1781a2191fbbf5cb074bfb7a67714ceb78773e9fcef3cd5",
+      "cases": [
+        "grpc"
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "identity.runtime.listeners",
+      "fixture": "fresh",
+      "expected": "394df94d2c0c22feb049f88e65a2c1ed86589bcfde23f8068227cb441b9c4dfd",
+      "actual": "394df94d2c0c22feb049f88e65a2c1ed86589bcfde23f8068227cb441b9c4dfd",
+      "cases": [
+        "health",
+        "grpc"
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "identity.runtime.timeouts",
+      "fixture": "fresh",
+      "expected": "646cc0f7f55568100b0d47bda0c99b267f8dd6b3ca4e2c629adc958d313fd575",
+      "actual": "646cc0f7f55568100b0d47bda0c99b267f8dd6b3ca4e2c629adc958d313fd575",
+      "cases": [
+        "health",
+        "ready"
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "identity.runtime.drain",
+      "fixture": "fresh",
+      "expected": "911f643c39543facf1781a2191fbbf5cb074bfb7a67714ceb78773e9fcef3cd5",
+      "actual": "911f643c39543facf1781a2191fbbf5cb074bfb7a67714ceb78773e9fcef3cd5",
+      "cases": [
+        "grpc"
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "identity.runtime.config",
+      "fixture": "fresh",
+      "expected": "042979c498ac5445df75a44966a21781d0d1d700a9276efd6bef49f75bb47bd7",
+      "actual": "042979c498ac5445df75a44966a21781d0d1d700a9276efd6bef49f75bb47bd7",
+      "cases": [
+        "healthy"
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "identity.runtime.pool",
+      "fixture": "fresh",
+      "expected": "1a687c0c4caf4860655eacba2a7a747fe9d61b65ad203c6bca92bdc9cf7027d6",
+      "actual": "1a687c0c4caf4860655eacba2a7a747fe9d61b65ad203c6bca92bdc9cf7027d6",
+      "cases": [
+        "healthy",
+        "ready"
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "identity.runtime.logging",
+      "fixture": "fresh",
+      "expected": "bcc6bb6d1f52854c2c6ac9b7fe3aee5abec9fc4197f207673b8a0dc1b3090424",
+      "actual": "bcc6bb6d1f52854c2c6ac9b7fe3aee5abec9fc4197f207673b8a0dc1b3090424",
+      "cases": [
+        "health"
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "identity.runtime.descriptor",
+      "fixture": "fresh",
+      "expected": "b12450bd222120f10ed167589e4a0f08319a221926bbe6cba4a6246054222dc6",
+      "actual": "b12450bd222120f10ed167589e4a0f08319a221926bbe6cba4a6246054222dc6",
+      "cases": [
+        "False-clients",
+        "False-initial"
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.grpc.ValidateTenantStatus.8f1f9e90ff50153e",
+      "fixture": "fresh",
+      "expected": "57543077ff20b67f7778b26f83f5ca8f444d6d46dd1469e32320d10b7813fa51",
+      "actual": "57543077ff20b67f7778b26f83f5ca8f444d6d46dd1469e32320d10b7813fa51",
+      "cases": [
+        "False-initial",
+        "False-clients",
+        "False-revoked",
+        "False-role",
+        "False-inactive",
+        "False-desired",
+        "False-applied",
+        "False-invalid",
+        "True-initial"
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.grpc.GetTenantPublicInfo.c5e0bd440b891a2a",
+      "fixture": "fresh",
+      "expected": "57543077ff20b67f7778b26f83f5ca8f444d6d46dd1469e32320d10b7813fa51",
+      "actual": "57543077ff20b67f7778b26f83f5ca8f444d6d46dd1469e32320d10b7813fa51",
+      "cases": [
+        "False-initial",
+        "False-clients",
+        "False-revoked",
+        "False-role",
+        "False-inactive",
+        "False-desired",
+        "False-applied",
+        "False-invalid",
+        "True-initial"
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.grpc.CheckPermission.2a5e466b34898de7",
+      "fixture": "fresh",
+      "expected": "57543077ff20b67f7778b26f83f5ca8f444d6d46dd1469e32320d10b7813fa51",
+      "actual": "57543077ff20b67f7778b26f83f5ca8f444d6d46dd1469e32320d10b7813fa51",
+      "cases": [
+        "False-initial",
+        "False-clients",
+        "False-revoked",
+        "False-role",
+        "False-inactive",
+        "False-desired",
+        "False-applied",
+        "False-invalid",
+        "True-initial"
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.grpc.CheckActiveMembership.7dbd1bf805dcd9ae",
+      "fixture": "fresh",
+      "expected": "57543077ff20b67f7778b26f83f5ca8f444d6d46dd1469e32320d10b7813fa51",
+      "actual": "57543077ff20b67f7778b26f83f5ca8f444d6d46dd1469e32320d10b7813fa51",
+      "cases": [
+        "False-initial",
+        "False-clients",
+        "False-revoked",
+        "False-role",
+        "False-inactive",
+        "False-desired",
+        "False-applied",
+        "False-invalid",
+        "True-initial"
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.grpc.GetPublicCatalogPolicy.e2b501b5ea27f745",
+      "fixture": "fresh",
+      "expected": "57543077ff20b67f7778b26f83f5ca8f444d6d46dd1469e32320d10b7813fa51",
+      "actual": "57543077ff20b67f7778b26f83f5ca8f444d6d46dd1469e32320d10b7813fa51",
+      "cases": [
+        "False-initial",
+        "False-clients",
+        "False-revoked",
+        "False-role",
+        "False-inactive",
+        "False-desired",
+        "False-applied",
+        "False-invalid",
+        "True-initial"
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.grpc.GetPlatformFeePolicy.eb1722b145e30250",
+      "fixture": "fresh",
+      "expected": "57543077ff20b67f7778b26f83f5ca8f444d6d46dd1469e32320d10b7813fa51",
+      "actual": "57543077ff20b67f7778b26f83f5ca8f444d6d46dd1469e32320d10b7813fa51",
+      "cases": [
+        "False-initial",
+        "False-clients",
+        "False-revoked",
+        "False-role",
+        "False-inactive",
+        "False-desired",
+        "False-applied",
+        "False-invalid",
+        "True-initial"
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.grpc.CheckActive.86cac978879380fa",
+      "fixture": "fresh",
+      "expected": "57543077ff20b67f7778b26f83f5ca8f444d6d46dd1469e32320d10b7813fa51",
+      "actual": "57543077ff20b67f7778b26f83f5ca8f444d6d46dd1469e32320d10b7813fa51",
+      "cases": [
+        "False-initial",
+        "False-clients",
+        "False-revoked",
+        "False-role",
+        "False-inactive",
+        "False-desired",
+        "False-applied",
+        "False-invalid",
+        "True-initial"
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "identity.integration.migrations",
+      "fixture": "fresh",
+      "expected": "17|f",
+      "actual": "17|f",
+      "result": "pass"
+    },
+    {
+      "id": "identity.integration.seed",
+      "fixture": "fresh",
+      "expected": "2",
+      "actual": "2",
+      "result": "pass"
+    },
+    {
+      "id": "identity.integration.platform-admin",
+      "fixture": "fresh",
+      "expected": 2,
+      "actual": 2,
+      "result": "pass"
+    },
+    {
+      "id": "identity.integration.callers",
+      "fixture": "fresh",
+      "expected": {
+        "allowed": [
+          404,
+          200,
+          200
+        ],
+        "denied": [
+          403,
+          403,
+          403
+        ]
+      },
+      "actual": {
+        "allowed": [
+          404,
+          200,
+          200
+        ],
+        "denied": [
+          403,
+          403,
+          403
+        ]
+      },
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.post.e85da6a20e39d63d",
+      "fixture": "legacy",
+      "expected": "e1122722453562837cb99d7075e32bf3ff04e2ad4c1419c7ac3fcc79b056c55f",
+      "actual": "e1122722453562837cb99d7075e32bf3ff04e2ad4c1419c7ac3fcc79b056c55f",
+      "status": [
+        201
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.post.f891fc0f43dab041",
+      "fixture": "legacy",
+      "expected": "e628f7c7dd9e67034d6098c7910809e31c1c4f46ae664da13028669c2e94f23a",
+      "actual": "e628f7c7dd9e67034d6098c7910809e31c1c4f46ae664da13028669c2e94f23a",
+      "status": [
+        200,
+        200,
+        200,
+        200,
+        401,
+        401,
+        401,
+        200,
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.post.b83b26403c67a529",
+      "fixture": "legacy",
+      "expected": "0123fc225338d7512ea177eba11569d99eb63e0c8e6b34ba7dea2005522b2a1f",
+      "actual": "0123fc225338d7512ea177eba11569d99eb63e0c8e6b34ba7dea2005522b2a1f",
+      "status": [
+        200,
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.post.81e9c8987722bdd4",
+      "fixture": "legacy",
+      "expected": "4eb42d6abdac96e13383fc426a5ceeb2a771dc6cc4595ce4f6c0cd97aafd5873",
+      "actual": "4eb42d6abdac96e13383fc426a5ceeb2a771dc6cc4595ce4f6c0cd97aafd5873",
+      "status": [
+        200,
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "identity.internal.session-check",
+      "fixture": "legacy",
+      "expected": "28b3928cbe759d56793c7d9b10489fe20d04f4c43ab2b6fec43f0eb24996d4f5",
+      "actual": "28b3928cbe759d56793c7d9b10489fe20d04f4c43ab2b6fec43f0eb24996d4f5",
+      "status": [
+        204,
+        204,
+        401,
+        401,
+        204,
+        401,
+        204,
+        204,
+        401,
+        401,
+        204
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.get.88800506c2a6cd23",
+      "fixture": "legacy",
+      "expected": "14ba9614f705b125e799c730a9bbe4cf157a42a2e85c23c01ae726704f6c586e",
+      "actual": "14ba9614f705b125e799c730a9bbe4cf157a42a2e85c23c01ae726704f6c586e",
+      "status": [
+        401,
+        200,
+        403,
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.post.69fd8e80ec8dcead",
+      "fixture": "legacy",
+      "expected": "299565e208fecd23ac6f59e8b3a82083c4ce57be6982120c7947ddf3134d875f",
+      "actual": "299565e208fecd23ac6f59e8b3a82083c4ce57be6982120c7947ddf3134d875f",
+      "status": [
+        403,
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.post.26f2fef629461db4",
+      "fixture": "legacy",
+      "expected": "97aa9b703084308874bc3ad617f0d5dc0a0e5ba5d64ad3e2d635ff87106f9de3",
+      "actual": "97aa9b703084308874bc3ad617f0d5dc0a0e5ba5d64ad3e2d635ff87106f9de3",
+      "status": [
+        200,
+        401,
+        401,
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.get.16e83e9197908807",
+      "fixture": "legacy",
+      "expected": "9a2bbb8724febdcee89317aae9a52fa40bbebeefdba8e0279992c4294de6392b",
+      "actual": "9a2bbb8724febdcee89317aae9a52fa40bbebeefdba8e0279992c4294de6392b",
+      "status": [
+        200,
+        200,
+        401
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.post.c3a7101965ddb1ca",
+      "fixture": "legacy",
+      "expected": "f78c19779d4b834577b6515e11cd037e4f6b10ed7fb4a3145ddbb294331184d9",
+      "actual": "f78c19779d4b834577b6515e11cd037e4f6b10ed7fb4a3145ddbb294331184d9",
+      "status": [
+        200,
+        200,
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.post.183971c6f85a75b5",
+      "fixture": "legacy",
+      "expected": "4ee6d634491e472a95c0d5f86791b5e374bab2b34dabf8dc3dda380cb6f601e3",
+      "actual": "4ee6d634491e472a95c0d5f86791b5e374bab2b34dabf8dc3dda380cb6f601e3",
+      "status": [
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.post.cb285c1b12d1a37c",
+      "fixture": "legacy",
+      "expected": "0b892fa4f47fb1abc776085a8c8d4ed35495cd357f1f6ecdb9a9f1557fbe8ab7",
+      "actual": "0b892fa4f47fb1abc776085a8c8d4ed35495cd357f1f6ecdb9a9f1557fbe8ab7",
+      "status": [
+        200,
+        400,
+        200,
+        400
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.get.04431c99eeda51c5",
+      "fixture": "legacy",
+      "expected": "4217989401e85bc7f581f218a95ce8fd73efb598ce95801c533b19b53272af11",
+      "actual": "4217989401e85bc7f581f218a95ce8fd73efb598ce95801c533b19b53272af11",
+      "status": [
+        403,
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.get.7d3cdc5d7a7ab35f",
+      "fixture": "legacy",
+      "expected": "62eab3dae24147c5020e7880c51d28a81ecda475b34fe9f4243bc51387772f34",
+      "actual": "62eab3dae24147c5020e7880c51d28a81ecda475b34fe9f4243bc51387772f34",
+      "status": [
+        401,
+        200,
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.get.7e83657addf46a08",
+      "fixture": "legacy",
+      "expected": "df890cb04f7e6ee626899018610c021d052aab4d048c653decd91bf4771fb284",
+      "actual": "df890cb04f7e6ee626899018610c021d052aab4d048c653decd91bf4771fb284",
+      "status": [
+        400,
+        200,
+        200,
+        200,
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.post.f0f872d7865f5899",
+      "fixture": "legacy",
+      "expected": "47c0c5ee72883ca4ee6e2efac7b1c1b7c0c68f6482e8c60505d2bc2cfa96d1da",
+      "actual": "47c0c5ee72883ca4ee6e2efac7b1c1b7c0c68f6482e8c60505d2bc2cfa96d1da",
+      "status": [
+        400,
+        409,
+        400,
+        201
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.get.48e11d37928c1ca0",
+      "fixture": "legacy",
+      "expected": "820614469b220438ed328028f68dbf53b403463ce178ca0ae784b83e58c2b31d",
+      "actual": "820614469b220438ed328028f68dbf53b403463ce178ca0ae784b83e58c2b31d",
+      "status": [
+        200,
+        200,
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.get.6051e64911eaf3e5",
+      "fixture": "legacy",
+      "expected": "9d0976ab76ab750c7d63a66fe166503d94ceedd9d6be55f3e23af323786b59d9",
+      "actual": "9d0976ab76ab750c7d63a66fe166503d94ceedd9d6be55f3e23af323786b59d9",
+      "status": [
+        200,
+        200,
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.post.7d3cdc5d7a7ab35f",
+      "fixture": "legacy",
+      "expected": "13af4931783d9158ae3143ce288c0ba3a2f8ac5aa04c090e2231b9ae70fefa3c",
+      "actual": "13af4931783d9158ae3143ce288c0ba3a2f8ac5aa04c090e2231b9ae70fefa3c",
+      "status": [
+        400,
+        400,
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.post.61941c28e198714c",
+      "fixture": "legacy",
+      "expected": "3593ff86ff5705432ca8de23ea5ba920c376b95735f5bfd025b1f2da3a740e59",
+      "actual": "3593ff86ff5705432ca8de23ea5ba920c376b95735f5bfd025b1f2da3a740e59",
+      "status": [
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.post.9563e3fcc2f9b433",
+      "fixture": "legacy",
+      "expected": "d5aff45913550b9d6f52fcc2e00d99ee1c50355575d5a013d0e5985c73ffda9a",
+      "actual": "d5aff45913550b9d6f52fcc2e00d99ee1c50355575d5a013d0e5985c73ffda9a",
+      "status": [
+        201,
+        201,
+        201,
+        201
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.post.ef7f09125c3a81ba",
+      "fixture": "legacy",
+      "expected": "16cf2395b4232416c46d4db3eb77cc71279cede8a7a1219ef25c67d46758b44a",
+      "actual": "16cf2395b4232416c46d4db3eb77cc71279cede8a7a1219ef25c67d46758b44a",
+      "status": [
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.post.daefa743383c78cb",
+      "fixture": "legacy",
+      "expected": "6457cedcea44584b9e4a5906b64cc4bd90a2bf5da7ba3492adcd8c8595b2626d",
+      "actual": "6457cedcea44584b9e4a5906b64cc4bd90a2bf5da7ba3492adcd8c8595b2626d",
+      "status": [
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.post.65fbf6d6cda61ead",
+      "fixture": "legacy",
+      "expected": "9aeefcc7a25a2f2a2938d0343574bad18c5ebbc344e4fdcf00a988efa76236a6",
+      "actual": "9aeefcc7a25a2f2a2938d0343574bad18c5ebbc344e4fdcf00a988efa76236a6",
+      "status": [
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.get.5b0343a7b4f0d9a6",
+      "fixture": "legacy",
+      "expected": "5e1afee744eb1c54e31362d233d58f416cc8f3adc0870d829c0b55c33d8592a9",
+      "actual": "5e1afee744eb1c54e31362d233d58f416cc8f3adc0870d829c0b55c33d8592a9",
+      "status": [
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.post.c331b735848456a2",
+      "fixture": "legacy",
+      "expected": "8388662d959dda750c8bffdb1b4b853d7b15e54159c1ee8f794aa0a50e737518",
+      "actual": "8388662d959dda750c8bffdb1b4b853d7b15e54159c1ee8f794aa0a50e737518",
+      "status": [
+        200,
+        409,
+        409,
+        409,
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.post.5c6c9b0ab73cea3c",
+      "fixture": "legacy",
+      "expected": "effdcc0998f2b76504a36da8c7bba3261c73672fb19ae87ca251467b805a0257",
+      "actual": "effdcc0998f2b76504a36da8c7bba3261c73672fb19ae87ca251467b805a0257",
+      "status": [
+        400,
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.post.88d3b243b9569cd6",
+      "fixture": "legacy",
+      "expected": "737ac8e97188751ce36e6dd9432c93a5386c9ac3fd4ffd90471aacbeb00f2e14",
+      "actual": "737ac8e97188751ce36e6dd9432c93a5386c9ac3fd4ffd90471aacbeb00f2e14",
+      "status": [
+        201,
+        409,
+        201
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.get.46a391587192ed99",
+      "fixture": "legacy",
+      "expected": "d0a4f804f4fb3fd5214dbafd7d724dee8feb2f8394092c7dd4f65fe19f69f905",
+      "actual": "d0a4f804f4fb3fd5214dbafd7d724dee8feb2f8394092c7dd4f65fe19f69f905",
+      "status": [
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.get.a95eadef807a21e7",
+      "fixture": "legacy",
+      "expected": "39dec5f1f50b3a25b06886e5da420c2a32e67847b5df4927c933b16588a96c68",
+      "actual": "39dec5f1f50b3a25b06886e5da420c2a32e67847b5df4927c933b16588a96c68",
+      "status": [
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.get.a2ae73be064f82b6",
+      "fixture": "legacy",
+      "expected": "eb105020bb6e62353c8216503f49828bda1c9ca78f12577ec0f14fa3b7e27b0f",
+      "actual": "eb105020bb6e62353c8216503f49828bda1c9ca78f12577ec0f14fa3b7e27b0f",
+      "status": [
+        200,
+        403,
+        200,
+        200,
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.post.a2ae73be064f82b6",
+      "fixture": "legacy",
+      "expected": "24c51459e015e5a2947810dfc2120f5a550f5e139322c9f96de916a3d8c7ec65",
+      "actual": "24c51459e015e5a2947810dfc2120f5a550f5e139322c9f96de916a3d8c7ec65",
+      "status": [
+        201,
+        409,
+        409,
+        400,
+        400,
+        400,
+        400,
+        403,
+        201,
+        201
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.patch.665a3c65f80d8abb",
+      "fixture": "legacy",
+      "expected": "1c1eb058d0085c5ddf67699263aecac765167ddc765b576eefa085bfa33174c1",
+      "actual": "1c1eb058d0085c5ddf67699263aecac765167ddc765b576eefa085bfa33174c1",
+      "status": [
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.patch.a95eadef807a21e7",
+      "fixture": "legacy",
+      "expected": "68cf9db0832d1bab1a9ce751c408d88e3635a99a0d18be07ac33030ed2cfbecd",
+      "actual": "68cf9db0832d1bab1a9ce751c408d88e3635a99a0d18be07ac33030ed2cfbecd",
+      "status": [
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.get.665a3c65f80d8abb",
+      "fixture": "legacy",
+      "expected": "860fa3b2c18a2606f278f6c95cc6f5c67d8eb5d40ada7aa9fe624579e6f97d61",
+      "actual": "860fa3b2c18a2606f278f6c95cc6f5c67d8eb5d40ada7aa9fe624579e6f97d61",
+      "status": [
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.put.bc0b84601126ce93",
+      "fixture": "legacy",
+      "expected": "36b08ef0ab2d1c29f4194bfbb6c4e6533f09056a631f683c88a4a54b8ed16b64",
+      "actual": "36b08ef0ab2d1c29f4194bfbb6c4e6533f09056a631f683c88a4a54b8ed16b64",
+      "status": [
+        200,
+        400
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.get.bc0b84601126ce93",
+      "fixture": "legacy",
+      "expected": "e584a39b897646ca309a57cfeac1d60f1cfb6f2fa22f8c4ab385ce6ca3237781",
+      "actual": "e584a39b897646ca309a57cfeac1d60f1cfb6f2fa22f8c4ab385ce6ca3237781",
+      "status": [
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.get.60e42da2561ed08e",
+      "fixture": "legacy",
+      "expected": "84a4b24716eee371dfd1fdb38645a71082c21d286b89ed455fc2a1ec81886d46",
+      "actual": "84a4b24716eee371dfd1fdb38645a71082c21d286b89ed455fc2a1ec81886d46",
+      "status": [
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.get.05aa95d92a2f9323",
+      "fixture": "legacy",
+      "expected": "0fa6095fe491ec45c0dc808b2f55895b0705cdb9d761f7eeec144bdbfb49e968",
+      "actual": "0fa6095fe491ec45c0dc808b2f55895b0705cdb9d761f7eeec144bdbfb49e968",
+      "status": [
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.get.5a0aa259f694703b",
+      "fixture": "legacy",
+      "expected": "e9c375ba7e05ebb6c96cb5ab12bbd1fed306181caa8ce61c8b9d80a6004d29ca",
+      "actual": "e9c375ba7e05ebb6c96cb5ab12bbd1fed306181caa8ce61c8b9d80a6004d29ca",
+      "status": [
+        200,
+        200,
+        403
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.post.60e42da2561ed08e",
+      "fixture": "legacy",
+      "expected": "52fef73f3aa5e1d80717e9a3a253909c3244cefb1d2543cc90980ed81103b8ca",
+      "actual": "52fef73f3aa5e1d80717e9a3a253909c3244cefb1d2543cc90980ed81103b8ca",
+      "status": [
+        201
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.put.4c2734f01c2deba8",
+      "fixture": "legacy",
+      "expected": "0b2bd414eb7a90e6f71080b336e828cd75bd5b4ebd7607c7cf9771d21df0a694",
+      "actual": "0b2bd414eb7a90e6f71080b336e828cd75bd5b4ebd7607c7cf9771d21df0a694",
+      "status": [
+        403,
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.post.47550d412e4d290c",
+      "fixture": "legacy",
+      "expected": "8eb8eae49950dcea87f2a0780a2731d15ff0c8338d5cd80d3b1f849869e3e00b",
+      "actual": "8eb8eae49950dcea87f2a0780a2731d15ff0c8338d5cd80d3b1f849869e3e00b",
+      "status": [
+        403,
+        201,
+        201,
+        201,
+        201,
+        201
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.get.47550d412e4d290c",
+      "fixture": "legacy",
+      "expected": "b7daff89e64c10b5107ebcbeed48fb6331a7bf4a5cb07c6c4141ff221a2cf22f",
+      "actual": "b7daff89e64c10b5107ebcbeed48fb6331a7bf4a5cb07c6c4141ff221a2cf22f",
+      "status": [
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.get.c7d3e28ea8fe6f21",
+      "fixture": "legacy",
+      "expected": "40a4b682bbe7973d3931d042eb9f181109d6559184cd5b45ae0a35077085bae9",
+      "actual": "40a4b682bbe7973d3931d042eb9f181109d6559184cd5b45ae0a35077085bae9",
+      "status": [
+        400,
+        200,
+        400,
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.post.decc809d8b50cf8b",
+      "fixture": "legacy",
+      "expected": "12b9c0b13270abd8c99435b6657d254bd477b7aff2df5dc3f3f92590eeca8a52",
+      "actual": "12b9c0b13270abd8c99435b6657d254bd477b7aff2df5dc3f3f92590eeca8a52",
+      "status": [
+        201,
+        400
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.get.5b4146f099a88db7",
+      "fixture": "legacy",
+      "expected": "f7451dfd4b105ce69af663cd8674775e3cb6cb2c356b16c54bbc797ce1c67fb8",
+      "actual": "f7451dfd4b105ce69af663cd8674775e3cb6cb2c356b16c54bbc797ce1c67fb8",
+      "status": [
+        200,
+        200,
+        403
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.get.a7497bcb5b5c366d",
+      "fixture": "legacy",
+      "expected": "776d315ccf27d15fc678a855de72c68ee018503687a3bcf8bb35bbbe9b4a3c10",
+      "actual": "776d315ccf27d15fc678a855de72c68ee018503687a3bcf8bb35bbbe9b4a3c10",
+      "status": [
+        200,
+        404
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.get.af1202a55aac69b5",
+      "fixture": "legacy",
+      "expected": "a3f8f085bcbb058fc8290cd11979362ca0ead7e1e2d1220a2ae2bde7ca98109c",
+      "actual": "a3f8f085bcbb058fc8290cd11979362ca0ead7e1e2d1220a2ae2bde7ca98109c",
+      "status": [
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.put.7b4ab94d111ff6d5",
+      "fixture": "legacy",
+      "expected": "cfdc9d03c67ac3b967d601056dfcc7ec739e332ee22bef3c4748b69d3525bece",
+      "actual": "cfdc9d03c67ac3b967d601056dfcc7ec739e332ee22bef3c4748b69d3525bece",
+      "status": [
+        409,
+        200,
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.delete.a7497bcb5b5c366d",
+      "fixture": "legacy",
+      "expected": "47342f2d2b108738160168e8e148b56d7bcf4e30659ad9bba11cf9cdd7ba39fc",
+      "actual": "47342f2d2b108738160168e8e148b56d7bcf4e30659ad9bba11cf9cdd7ba39fc",
+      "status": [
+        409,
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.delete.4c2734f01c2deba8",
+      "fixture": "legacy",
+      "expected": "0266a8b59f806227293b1ca090b4dd5d8bb659bb8215200be23c0989f7561cc2",
+      "actual": "0266a8b59f806227293b1ca090b4dd5d8bb659bb8215200be23c0989f7561cc2",
+      "status": [
+        409,
+        200
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.http.delete.636cb0d4e1b0b72c",
+      "fixture": "legacy",
+      "expected": "afdcfcf97cb2cbb16edbdec86e1c62210ee97cee94fbd56eedb6fa3def018be9",
+      "actual": "afdcfcf97cb2cbb16edbdec86e1c62210ee97cee94fbd56eedb6fa3def018be9",
+      "status": [
+        204
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "identity.runtime.health",
+      "fixture": "legacy",
+      "expected": "bcc6bb6d1f52854c2c6ac9b7fe3aee5abec9fc4197f207673b8a0dc1b3090424",
+      "actual": "bcc6bb6d1f52854c2c6ac9b7fe3aee5abec9fc4197f207673b8a0dc1b3090424",
+      "cases": [
+        "health"
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "identity.runtime.ready",
+      "fixture": "legacy",
+      "expected": "1a687c0c4caf4860655eacba2a7a747fe9d61b65ad203c6bca92bdc9cf7027d6",
+      "actual": "1a687c0c4caf4860655eacba2a7a747fe9d61b65ad203c6bca92bdc9cf7027d6",
+      "cases": [
+        "healthy",
+        "ready"
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "identity.runtime.grpc",
+      "fixture": "legacy",
+      "expected": "911f643c39543facf1781a2191fbbf5cb074bfb7a67714ceb78773e9fcef3cd5",
+      "actual": "911f643c39543facf1781a2191fbbf5cb074bfb7a67714ceb78773e9fcef3cd5",
+      "cases": [
+        "grpc"
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "identity.runtime.listeners",
+      "fixture": "legacy",
+      "expected": "394df94d2c0c22feb049f88e65a2c1ed86589bcfde23f8068227cb441b9c4dfd",
+      "actual": "394df94d2c0c22feb049f88e65a2c1ed86589bcfde23f8068227cb441b9c4dfd",
+      "cases": [
+        "health",
+        "grpc"
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "identity.runtime.timeouts",
+      "fixture": "legacy",
+      "expected": "646cc0f7f55568100b0d47bda0c99b267f8dd6b3ca4e2c629adc958d313fd575",
+      "actual": "646cc0f7f55568100b0d47bda0c99b267f8dd6b3ca4e2c629adc958d313fd575",
+      "cases": [
+        "health",
+        "ready"
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "identity.runtime.drain",
+      "fixture": "legacy",
+      "expected": "911f643c39543facf1781a2191fbbf5cb074bfb7a67714ceb78773e9fcef3cd5",
+      "actual": "911f643c39543facf1781a2191fbbf5cb074bfb7a67714ceb78773e9fcef3cd5",
+      "cases": [
+        "grpc"
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "identity.runtime.config",
+      "fixture": "legacy",
+      "expected": "042979c498ac5445df75a44966a21781d0d1d700a9276efd6bef49f75bb47bd7",
+      "actual": "042979c498ac5445df75a44966a21781d0d1d700a9276efd6bef49f75bb47bd7",
+      "cases": [
+        "healthy"
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "identity.runtime.pool",
+      "fixture": "legacy",
+      "expected": "1a687c0c4caf4860655eacba2a7a747fe9d61b65ad203c6bca92bdc9cf7027d6",
+      "actual": "1a687c0c4caf4860655eacba2a7a747fe9d61b65ad203c6bca92bdc9cf7027d6",
+      "cases": [
+        "healthy",
+        "ready"
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "identity.runtime.logging",
+      "fixture": "legacy",
+      "expected": "bcc6bb6d1f52854c2c6ac9b7fe3aee5abec9fc4197f207673b8a0dc1b3090424",
+      "actual": "bcc6bb6d1f52854c2c6ac9b7fe3aee5abec9fc4197f207673b8a0dc1b3090424",
+      "cases": [
+        "health"
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "identity.runtime.descriptor",
+      "fixture": "legacy",
+      "expected": "b12450bd222120f10ed167589e4a0f08319a221926bbe6cba4a6246054222dc6",
+      "actual": "b12450bd222120f10ed167589e4a0f08319a221926bbe6cba4a6246054222dc6",
+      "cases": [
+        "False-clients",
+        "False-initial"
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.grpc.ValidateTenantStatus.8f1f9e90ff50153e",
+      "fixture": "legacy",
+      "expected": "57543077ff20b67f7778b26f83f5ca8f444d6d46dd1469e32320d10b7813fa51",
+      "actual": "57543077ff20b67f7778b26f83f5ca8f444d6d46dd1469e32320d10b7813fa51",
+      "cases": [
+        "False-initial",
+        "False-clients",
+        "False-revoked",
+        "False-role",
+        "False-inactive",
+        "False-desired",
+        "False-applied",
+        "False-invalid",
+        "True-initial"
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.grpc.GetTenantPublicInfo.c5e0bd440b891a2a",
+      "fixture": "legacy",
+      "expected": "57543077ff20b67f7778b26f83f5ca8f444d6d46dd1469e32320d10b7813fa51",
+      "actual": "57543077ff20b67f7778b26f83f5ca8f444d6d46dd1469e32320d10b7813fa51",
+      "cases": [
+        "False-initial",
+        "False-clients",
+        "False-revoked",
+        "False-role",
+        "False-inactive",
+        "False-desired",
+        "False-applied",
+        "False-invalid",
+        "True-initial"
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.grpc.CheckPermission.2a5e466b34898de7",
+      "fixture": "legacy",
+      "expected": "57543077ff20b67f7778b26f83f5ca8f444d6d46dd1469e32320d10b7813fa51",
+      "actual": "57543077ff20b67f7778b26f83f5ca8f444d6d46dd1469e32320d10b7813fa51",
+      "cases": [
+        "False-initial",
+        "False-clients",
+        "False-revoked",
+        "False-role",
+        "False-inactive",
+        "False-desired",
+        "False-applied",
+        "False-invalid",
+        "True-initial"
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.grpc.CheckActiveMembership.7dbd1bf805dcd9ae",
+      "fixture": "legacy",
+      "expected": "57543077ff20b67f7778b26f83f5ca8f444d6d46dd1469e32320d10b7813fa51",
+      "actual": "57543077ff20b67f7778b26f83f5ca8f444d6d46dd1469e32320d10b7813fa51",
+      "cases": [
+        "False-initial",
+        "False-clients",
+        "False-revoked",
+        "False-role",
+        "False-inactive",
+        "False-desired",
+        "False-applied",
+        "False-invalid",
+        "True-initial"
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.grpc.GetPublicCatalogPolicy.e2b501b5ea27f745",
+      "fixture": "legacy",
+      "expected": "57543077ff20b67f7778b26f83f5ca8f444d6d46dd1469e32320d10b7813fa51",
+      "actual": "57543077ff20b67f7778b26f83f5ca8f444d6d46dd1469e32320d10b7813fa51",
+      "cases": [
+        "False-initial",
+        "False-clients",
+        "False-revoked",
+        "False-role",
+        "False-inactive",
+        "False-desired",
+        "False-applied",
+        "False-invalid",
+        "True-initial"
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.grpc.GetPlatformFeePolicy.eb1722b145e30250",
+      "fixture": "legacy",
+      "expected": "57543077ff20b67f7778b26f83f5ca8f444d6d46dd1469e32320d10b7813fa51",
+      "actual": "57543077ff20b67f7778b26f83f5ca8f444d6d46dd1469e32320d10b7813fa51",
+      "cases": [
+        "False-initial",
+        "False-clients",
+        "False-revoked",
+        "False-role",
+        "False-inactive",
+        "False-desired",
+        "False-applied",
+        "False-invalid",
+        "True-initial"
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "gateway.grpc.CheckActive.86cac978879380fa",
+      "fixture": "legacy",
+      "expected": "57543077ff20b67f7778b26f83f5ca8f444d6d46dd1469e32320d10b7813fa51",
+      "actual": "57543077ff20b67f7778b26f83f5ca8f444d6d46dd1469e32320d10b7813fa51",
+      "cases": [
+        "False-initial",
+        "False-clients",
+        "False-revoked",
+        "False-role",
+        "False-inactive",
+        "False-desired",
+        "False-applied",
+        "False-invalid",
+        "True-initial"
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "identity.integration.migrations",
+      "fixture": "legacy",
+      "expected": "17|f",
+      "actual": "17|f",
+      "result": "pass"
+    },
+    {
+      "id": "identity.integration.seed",
+      "fixture": "legacy",
+      "expected": "2",
+      "actual": "2",
+      "result": "pass"
+    },
+    {
+      "id": "identity.integration.platform-admin",
+      "fixture": "legacy",
+      "expected": 2,
+      "actual": 2,
+      "result": "pass"
+    },
+    {
+      "id": "identity.integration.callers",
+      "fixture": "legacy",
+      "expected": {
+        "allowed": [
+          404,
+          200,
+          200
+        ],
+        "denied": [
+          403,
+          403,
+          403
+        ]
+      },
+      "actual": {
+        "allowed": [
+          404,
+          200,
+          200
+        ],
+        "denied": [
+          403,
+          403,
+          403
+        ]
+      },
+      "result": "pass"
+    }
+  ]
+}
