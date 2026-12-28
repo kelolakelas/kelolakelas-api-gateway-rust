@@ -13,3 +13,11 @@ Go, a CDN, or a filesystem path supplied by a request exists at runtime.
 Upstream module checksum: `h1:J1bVJ4XHZNq0I46UU90611i9/YzdrF7x92oX1ig5IdE=`.
 The Swagger UI project is Apache-2.0 licensed; Swaggo's distribution wrapper is
 MIT licensed. Copies of both licenses are included alongside these assets.
+
+The KEL-235 isolated profile also embeds the three service specifications
+and their Swagger UI pages. They are snapshots of the responses to
+`/swagger/doc.json` and `/swagger/index.html` on the Go services built at
+the revisions listed in `ops/local/final/README.md`. Identity and Academic
+returned identical HTML. Billing uses its own index. The JSON files use
+gzip with a zero timestamp. The Gateway serves these only in the all-Rust
+fixture. Other profiles proxy the upstream service.
