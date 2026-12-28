@@ -20,6 +20,7 @@ fixture = gate.fixture
 sql, uid = fixture.sql, fixture.uid
 names = ("identity", "billing", "academic", "chat", "gateway")
 fixture.ENV.update(
+    TZ="UTC", CATALOG_TENANT_INFO_TTL_MINUTES="30",
     SUBSCRIPTION_WORKER_ENABLED="true", TRANSACTION_EXPIRY_WORKER_ENABLED="true",
     SESSION_GENERATION_WORKER_ENABLED="true", SESSION_REMINDER_WORKER_ENABLED="true",
     PARENT_NOTIFICATION_WORKER_ENABLED="true", PRIVATE_REQUEST_CHAT_WORKER_ENABLED="true",

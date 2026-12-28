@@ -270,7 +270,10 @@ child() {
     # Trusted Resend fixture env passes through to sealed Go; the sandbox strips
     # nothing. Go source is sealed, never overlaid.
     jobs=false
-    if [ "$issue" = 235 ]; then jobs=true; fi
+    if [ "$issue" = 235 ]; then
+        jobs=true
+        set -- TZ=UTC CATALOG_TENANT_INFO_TTL_MINUTES=30 "$@"
+    fi
     exec env -i PATH=/usr/local/bin:/usr/bin:/bin HOME=/nonexistent KEL_FIXTURE_MODE="$mode" \
         DB_HOST=127.0.0.1 DB_PORT="$db_port" DB_USER=fixture DB_PASSWORD=fixture DB_NAME="fixture_$component" DB_SSLMODE=disable \
         DATABASE_URL="postgres://fixture@127.0.0.1:$db_port/fixture_$component?sslmode=disable" \
