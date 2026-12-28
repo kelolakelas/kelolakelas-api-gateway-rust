@@ -63,12 +63,12 @@ class Provider(fixture.Sink):
             pass
 
 
-def post(path, data, status, form=False, credential=None):
+def post(path, data, status, form=False, credential=None, *, port=18082):
     headers = {"Content-Type": "application/x-www-form-urlencoded" if form else "application/json",
                "X-Request-ID": "callback-test"}
     if credential:
         headers["X-Internal-Service-Credential"] = credential
-    conn = http.client.HTTPConnection("127.0.0.1", 18082, timeout=20)
+    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=20)
     conn.request("POST", path, urlencode(data) if form else json.dumps(data), headers)
     response = conn.getresponse()
     payload = json.loads(response.read())
@@ -82,11 +82,11 @@ def post(path, data, status, form=False, credential=None):
     return payload.get("data")
 
 
-def callback(order, code="00", status=200, form=False, amount="10000", invalid=False):
+def callback(order, code="00", status=200, form=False, amount="10000", invalid=False, *, port=18082):
     payload = dict(merchantCode="fixture", merchantOrderId=order, amount=amount, resultCode=code,
                    signature="bad" if invalid else signature("fixture" + amount + order),
                    paymentCode="NQ", reference="ref-" + order)
-    post(WEBHOOK, payload, status, form)
+    post(WEBHOOK, payload, status, form, port=port)
 
 
 def seed(n, suffix="", status="pending", sandbox=False, missing=False):
