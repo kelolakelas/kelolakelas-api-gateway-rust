@@ -18,6 +18,10 @@ and this Gateway checkout. Build each Rust server with
 `cargo build --locked --all-features`. Build Next.js with its locked
 dependencies and `GATEWAY_API_URL=http://127.0.0.1:8000`.
 
+The comparison fixes the process timezone to UTC and the catalog snapshot
+TTL to 30 minutes, matching the Academic read fixtures. This keeps a host
+timezone or snapshot expiry from changing the response between arms.
+
 Supply Go servers and migration tools at `/tmp/bin` and their read-only
 sources at `/tmp/oracle` following the [bootstrap](../README.md).
 Include `identity-seed` and the `identity-health` binary built from
