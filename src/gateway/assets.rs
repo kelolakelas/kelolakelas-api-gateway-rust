@@ -36,6 +36,11 @@ macro_rules! assets {
 }
 
 assets!(
+    "identity-index.html",
+    "billing-index.html",
+    "identity.json",
+    "academic.json",
+    "billing.json",
     "favicon-16x16.png",
     "favicon-32x32.png",
     "index.css",
@@ -61,6 +66,42 @@ pub(super) async fn serve(request: Request) -> Response {
         .path()
         .strip_prefix("/swagger/")
         .expect("owned Swagger route");
+    serve_asset(&request, raw)
+}
+
+// The isolated all-Rust profile uses pinned service specifications and the
+// existing Swagger UI assets. Mixed profiles still proxy the peer's own docs.
+pub(super) fn service_docs(request: &Request, service: &str, path: &str) -> Response {
+    let name = path
+        .strip_prefix("/swagger/")
+        .expect("validated Swagger path");
+    let (index, spec) = match service {
+        "identity" => (
+            asset("identity-index.html").expect("embedded index"),
+            "identity.json",
+        ),
+        "academic" => (
+            asset("identity-index.html").expect("embedded index"),
+            "academic.json",
+        ),
+        "billing" => (
+            asset("billing-index.html").expect("embedded index"),
+            "billing.json",
+        ),
+        _ => return body(StatusCode::NOT_FOUND, None, axum::body::Body::empty()),
+    };
+    match name {
+        "" | "index.html" => body(StatusCode::OK, Some(HTML), index),
+        "doc.json" => body(
+            StatusCode::OK,
+            Some(super::JSON),
+            asset(spec).expect("embedded spec"),
+        ),
+        _ => serve_asset(request, name),
+    }
+}
+
+fn serve_asset(request: &Request, raw: &str) -> Response {
     let path = percent_decode_str(raw).decode_utf8_lossy();
     if matches!(path.as_ref(), "" | "index.html") {
         let html = include_str!("../swagger/index.html");
@@ -95,6 +136,8 @@ pub(super) async fn serve(request: Request) -> Response {
         return redirect(&location, None, axum::body::Body::empty());
     }
     if let [name] = normalized.as_slice()
+        && !name.ends_with(".json")
+        && !name.ends_with("-index.html")
         && let Some(bytes) = asset(name)
     {
         let content_type = match name.rsplit_once('.').map(|(_, ext)| ext) {

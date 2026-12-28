@@ -9,6 +9,7 @@ use axum::http::HeaderName;
 use reqwest::Url;
 
 pub struct Config {
+    pub local_service_docs: bool,
     pub port: u16,
     pub origin: Option<String>,
     /// HMAC key for gateway JWT verification, used byte-for-byte like Go.
@@ -220,6 +221,7 @@ impl Config {
         });
 
         Ok(Self {
+            local_service_docs: value("KEL_FIXTURE_MODE") == "all-rust",
             port,
             origin,
             jwt_secret: value("JWT_SECRET"),

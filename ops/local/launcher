@@ -5,6 +5,7 @@ fail() { printf '%s\n' "$*" >&2; exit 1; }
 [ "$#" = 5 ] || fail 'usage: launcher --abi kelolakelas.local-fixture/v1 <operation> --issue <issue>'
 [ "$1" = --abi ] && [ "$2" = kelolakelas.local-fixture/v1 ] && [ "$4" = --issue ] || fail 'unsupported ABI or issue'
 operation=$3
+issue=$5
 # --- KEL-236 integration gate inputs (sandbox-only; input-only) ---
 if [ "$operation" = integration-inputs ]; then
     if [ "$5" = 237 ]; then
@@ -63,7 +64,16 @@ if [ "$operation" = leaf-inputs ]; then
     esac
     exit 0
 fi
-case "$5" in 244|247|249) ;; *) fail 'unsupported phase; no fallback';; esac
+case "$5" in 235|244|247|249) ;; *) fail 'unsupported phase; no fallback';; esac
+if [ "$5" = 235 ]; then
+    case "$operation" in
+        capabilities)
+            printf '%s\n' '{"version":"kelolakelas.local-fixture/v1","issue":"235","modes":["all-go","all-rust"],"operations":["up","reset","down"],"testOnly":false}'
+            exit 0;;
+        up|reset|down) ;;
+        *) fail 'unsupported final gate operation';;
+    esac
+fi
 case "$operation" in capabilities|up|reset|down|harness-*|proto-inputs) ;; *) fail 'unsupported operation';; esac
 if [ "$operation" = capabilities ]; then
     proto_ops=
@@ -166,7 +176,12 @@ h_main() {
     # pollutes the single-line driver JSON the collector parses.
     exit 0
 }
-[ "${KEL_FIXTURE_MODE:-all-go}" = all-go ] || fail 'mixed/all-rust require later parity implementations; no fallback'
+mode=${KEL_FIXTURE_MODE:-all-go}
+case "$5:$mode" in
+    235:all-rust|235:all-go) [ -n "${KEL_FIXTURE_MODE:-}" ] || fail 'explicit final gate mode required';;
+    244:all-go|247:all-go|249:all-go) ;;
+    *) fail 'unsupported mode; no fallback';;
+esac
 [ "${KEL_FIXTURE_BIN:-}" = /tmp/bin ] && [ "${KEL_FIXTURE_SOURCE:-}" = /tmp/oracle ] || fail 'sealed sandbox paths required; do not run on host'
 [ "${DB_HOST:-127.0.0.1}" = 127.0.0.1 ] && [ "${DB_USER:-fixture}" = fixture ] || fail 'only local fixture DB allowed'
 [ -z "${DATABASE_URL:-}" ] && [ -z "${DB_NAME:-}" ] && [ -z "${DB_PASSWORD:-}" ] || fail 'ambient database credentials/target refused'
@@ -186,25 +201,54 @@ done
 case "$operation" in harness-*) h_main "$operation";; esac
 state=/tmp/kel244-runtime
 mkdir -p "$state"
+executable() {
+    case "$1" in
+        web) printf '%s\n' /usr/bin/node;;
+        api-gateway) printf '%s\n' /tmp/rust-bin/kel-gateway;;
+        *) printf '%s\n' "/tmp/rust-bin/$1-server";;
+    esac
+}
 # PID files alone are not authority: verify the kernel executable before signalling.
 down() {
-    for component in api-gateway chat academic billing identity; do
+    for component in web api-gateway chat academic billing identity; do
         pidfile=$state/$component.pid
         [ -f "$pidfile" ] || continue
         pid=$(cat "$pidfile")
         case "$pid" in ''|*[!0-9]*) fail 'invalid owned PID';; esac
-        if [ "$(readlink "/proc/$pid/exe" 2>/dev/null || true)" = "/tmp/bin/$component-server" ]; then
+        actual=$(readlink "/proc/$pid/exe" 2>/dev/null || true)
+        if [ "$actual" = "/tmp/bin/$component-server" ] || [ "$actual" = "$(executable "$component")" ]; then
+            if [ "$component" = web ]; then
+                [ "$(readlink "/proc/$pid/cwd" 2>/dev/null || true)" = /tmp/web ] || fail 'unexpected web owner'
+            fi
             kill -TERM "$pid"
             n=0
-            while [ "$(readlink "/proc/$pid/exe" 2>/dev/null || true)" = "/tmp/bin/$component-server" ]; do
-                n=$((n+1)); [ "$n" -lt 50 ] || fail 'owned server failed to stop'
+            while [ "$(readlink "/proc/$pid/exe" 2>/dev/null || true)" = "$actual" ]; do
+                n=$((n+1)); [ "$n" -lt 1000 ] || fail 'owned server failed to stop'
                 sleep 0.05
             done
+        elif [ -n "$actual" ]; then
+            fail 'unexpected runtime owner'
         fi
         rm -f "$pidfile"
     done
 }
 [ "$operation" != down ] || { down; exit 0; }
+if [ "$mode" = all-rust ]; then
+    for component in identity billing academic chat api-gateway; do
+        binary=$(executable "$component")
+        [ -f "$binary" ] && [ -x "$binary" ] && [ ! -L "$binary" ] || fail 'missing Rust server; no fallback'
+    done
+    (cd /tmp/rust-bin && sha256sum identity-server billing-server academic-server chat-server kel-gateway |
+        cmp -s - /tmp/rust-manifest.sha256) || fail 'Rust manifest mismatch'
+fi
+if [ "$5" = 235 ]; then
+    [ -f /tmp/web/node_modules/next/dist/bin/next ] && [ -x /usr/bin/node ] || fail 'Next.js fixture missing'
+    [ -f /tmp/web/.next/BUILD_ID ] || fail 'Next.js build missing'
+    [ -x /usr/bin/nc ] || fail 'port check unavailable'
+    [ -x /tmp/bin/identity-health ] || fail 'gRPC probe missing'
+    [ -x /tmp/bin/identity-seed ] || fail 'Identity seed missing'
+    [ -z "${RESEND_BASE_URL:-}" ] || [ "$RESEND_BASE_URL" = http://127.0.0.1:19090 ] || fail 'external email sink refused'
+fi
 # Reject unreachable targets before starting any runtime or destructive reset.
 for port in "$pg_port" "$academic_port"; do
     PGCONNECT_TIMEOUT=1 psql -h 127.0.0.1 -p "$port" -U fixture -d postgres -X -At -v ON_ERROR_STOP=1 -c 'SELECT 1' >/dev/null || fail 'fixture DB unavailable'
@@ -212,7 +256,9 @@ done
 /tmp/redis-cli -h 127.0.0.1 -p "$redis_port" ping | tr -d '\r' | grep -qx PONG || fail 'fixture Redis unavailable'
 down
 seen=' '
-for port in "$identity_port" "$academic_http_port" "$billing_port" "$chat_port" "$gateway_port" 50051; do
+web_port=
+if [ "$5" = 235 ]; then web_port=3000; fi
+for port in "$identity_port" "$academic_http_port" "$billing_port" "$chat_port" "$gateway_port" 50051 $web_port; do
     case "$seen" in *" $port "*) fail 'duplicate runtime port';; esac
     seen="$seen$port "
     if nc -z -w 1 127.0.0.1 "$port" 2>/dev/null; then
@@ -223,7 +269,9 @@ done
 child() {
     # Trusted Resend fixture env passes through to sealed Go; the sandbox strips
     # nothing. Go source is sealed, never overlaid.
-    exec env -i PATH=/usr/local/bin:/usr/bin:/bin HOME=/nonexistent \
+    jobs=false
+    if [ "$issue" = 235 ]; then jobs=true; fi
+    exec env -i PATH=/usr/local/bin:/usr/bin:/bin HOME=/nonexistent KEL_FIXTURE_MODE="$mode" \
         DB_HOST=127.0.0.1 DB_PORT="$db_port" DB_USER=fixture DB_PASSWORD=fixture DB_NAME="fixture_$component" DB_SSLMODE=disable \
         DATABASE_URL="postgres://fixture@127.0.0.1:$db_port/fixture_$component?sslmode=disable" \
         REDIS_HOST=127.0.0.1 REDIS_PORT="$redis_port" REDIS_DB=0 \
@@ -237,7 +285,10 @@ child() {
         DUITKU_CALLBACK_URL="http://127.0.0.1:$gateway_port/api/v1/billing/webhooks/duitku" DUITKU_RETURN_URL=http://127.0.0.1:3000 \
         RESEND_BASE_URL="${RESEND_BASE_URL:-http://127.0.0.1:19090}" RESEND_API_KEY="${RESEND_API_KEY:-fixture-only}" RESEND_FROM_EMAIL="${RESEND_FROM_EMAIL:-fixture@example.test}" \
         RESEND_HTTP_TIMEOUT_SECONDS="${RESEND_HTTP_TIMEOUT_SECONDS:-10}" DUITKU_HTTP_TIMEOUT_SECONDS="${DUITKU_HTTP_TIMEOUT_SECONDS:-10}" \
-        SUBSCRIPTION_WORKER_ENABLED=false PAYMENT_RECONCILIATION_WORKER_ENABLED=false TRANSACTION_EXPIRY_WORKER_ENABLED=false \
+        BILLING_INVOICE_ENABLED="$jobs" BILLING_WORKERS_ENABLED="$jobs" \
+        SUBSCRIPTION_WORKER_ENABLED="$jobs" PAYMENT_RECONCILIATION_WORKER_ENABLED="$jobs" TRANSACTION_EXPIRY_WORKER_ENABLED="$jobs" \
+        SESSION_GENERATION_WORKER_ENABLED="$jobs" SESSION_REMINDER_WORKER_ENABLED="$jobs" \
+        PARENT_NOTIFICATION_WORKER_ENABLED="$jobs" PRIVATE_REQUEST_CHAT_WORKER_ENABLED="$jobs" \
         GOOGLE_MAPS_GEOCODING_ENABLED=false PORT="$http_port" "$@"
 }
 if [ "$operation" = reset ]; then
@@ -264,6 +315,17 @@ for component in identity billing academic chat; do
 done
 trap 'down' EXIT
 trap 'exit 1' HUP INT TERM
+if [ "$5" = 235 ]; then
+    for component in identity billing academic chat; do
+        db_port=$pg_port; [ "$component" != academic ] || db_port=$academic_port
+        clean=$(psql -h 127.0.0.1 -p "$db_port" -U fixture -d "fixture_$component" -XAt -v ON_ERROR_STOP=1 -c 'SELECT count(*) FROM schema_migrations WHERE NOT dirty')
+        [ "$clean" = 1 ] || fail 'dirty migration ledger'
+    done
+    if [ "$operation" = reset ]; then
+        component=identity; db_port=$pg_port; http_port=1
+        (cd /tmp/oracle/identity; child /tmp/bin/identity-seed -file seeders/000001_default_permissions_and_roles.sql) >"$state/seed.log" 2>&1 || fail 'identity seed failed'
+    fi
+fi
 for component in identity billing academic chat api-gateway; do
     db_port=$pg_port; probe=ready
     case "$component" in
@@ -274,7 +336,9 @@ for component in identity billing academic chat api-gateway; do
         api-gateway) http_port=$gateway_port;;
     esac
     # Empty working directory prevents implicit dotenv reads by Go config loaders.
-    (cd "$state"; child "/tmp/bin/$component-server") >"$state/$component.log" 2>&1 &
+    binary="/tmp/bin/$component-server"
+    if [ "$mode" = all-rust ]; then binary=$(executable "$component"); fi
+    (cd "$state"; child "$binary") >"$state/$component.log" 2>&1 &
     pid=$!
     # child() execs env; the subshell must exec it rather than retain a wrapper PID.
     printf '%s\n' "$pid" >"$state/$component.pid"
@@ -284,6 +348,26 @@ for component in identity billing academic chat api-gateway; do
         n=$((n+1)); [ "$n" -lt 60 ] || { cat "$state/$component.log" >&2; fail 'readiness timeout'; }
         sleep 0.05
     done
+    if [ "$5" = 235 ]; then
+        wget -q -O - -T 2 "http://127.0.0.1:$http_port/$probe" | grep -q '"status"[[:space:]]*:[[:space:]]*"healthy"' || fail 'unhealthy component'
+        if [ "$component" = identity ]; then
+            /tmp/bin/identity-health >"$state/identity-grpc.log" 2>&1 || fail 'Identity gRPC probe failed'
+            grep -qx SERVING "$state/identity-grpc.log" || fail 'Identity gRPC not serving'
+        fi
+    fi
 done
+if [ "$5" = 235 ]; then
+    (cd /tmp/web; exec env -i PATH=/usr/bin:/bin HOME=/tmp/web NEXT_TELEMETRY_DISABLED=1 \
+        GATEWAY_API_URL="http://127.0.0.1:$gateway_port" /usr/bin/node node_modules/next/dist/bin/next start \
+        --hostname 127.0.0.1 --port "$web_port") >"$state/web.log" 2>&1 &
+    pid=$!
+    printf '%s\n' "$pid" >"$state/web.pid"
+    n=0
+    until wget -q -O /dev/null -T 2 "http://127.0.0.1:$web_port/login"; do
+        kill -0 "$pid" 2>/dev/null || fail 'Next.js exited'
+        n=$((n+1)); [ "$n" -lt 100 ] || fail 'Next.js readiness timeout'
+        sleep 0.1
+    done
+fi
 trap - EXIT HUP INT TERM
-printf '%s\n' '{"state":"ready","mode":"all-go"}'
+printf '{"state":"ready","mode":"%s"}\n' "$mode"

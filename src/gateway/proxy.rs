@@ -87,6 +87,9 @@ pub(super) async fn serve(State(state): State<Arc<Gateway>>, request: Request) -
     if !safe_swagger_path(suffix) {
         return not_found(request).await;
     }
+    if state.cfg.local_service_docs {
+        return super::assets::service_docs(&request, state.cfg.peers[index].name, suffix);
+    }
     let base = state.cfg.peers[index].url.as_ref();
     let target = base.map_or("", |url| &url[Position::BeforeHost..Position::AfterPort]);
     let path = suffix.to_owned();

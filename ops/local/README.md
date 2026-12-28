@@ -1,4 +1,9 @@
-# Isolated Go bootstrap fixture
+# Local backend fixtures
+
+For KEL-235 see the [all-Rust switch and rollback runbook](final/README.md).
+The original KEL-244 profile below remains a Go-only bootstrap.
+
+## Isolated Go bootstrap fixture
 
 This phase starts the existing Go stack, not Rust replacements. No production
 route, worker or schema is changed. Mixed/all-Rust modes are deliberately refused
