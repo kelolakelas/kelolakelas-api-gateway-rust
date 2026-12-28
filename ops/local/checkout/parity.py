@@ -77,9 +77,11 @@ def sql(name, statement):
         "-p",DB_PORT,"-U","postgres","-d",name,"-c",statement],text=True).strip()
 
 
-def request(name, path, body=None, auth=None, expected=200, credential=None, observe=None):
+def request(name, path, body=None, auth=None, expected=200, credential=None, observe=None, key=None):
     conn = http.client.HTTPConnection("127.0.0.1",PORTS[name],timeout=8)
     headers = {"Content-Type":"application/json","X-Request-ID":"fixture-http"}
+    if key:
+        headers["Idempotency-Key"]=key
     if auth:
         headers["Authorization"]="Bearer "+auth
     if credential:

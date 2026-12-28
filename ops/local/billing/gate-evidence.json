@@ -1,0 +1,445 @@
+{
+  "fixtures": {
+    "fresh": {
+      "browser": [
+        "Login OK",
+        "Catalog and checkout OK",
+        "{\"currency\": \"IDR\", \"invoices\": 1, \"ledger\": 1, \"available\": 10000, \"enrollment\": 1, \"inquiries\": 1, \"emails\": 1}",
+        "Active enrollment and chat OK"
+      ],
+      "callbacks": [
+        "Callback 1000 OK: signed, invalid, timeout, late, replay, refund, sandbox, lease, requeue, parallel",
+        "Callback 1020 OK: signed, invalid, timeout, late, replay, refund, sandbox, lease, requeue, parallel",
+        "Callback 1040 OK: signed, invalid, timeout, late, replay, refund, sandbox, lease, requeue, parallel",
+        "Callback 1060 OK: signed, invalid, timeout, late, replay, refund, sandbox, lease, requeue, parallel"
+      ],
+      "checkout": "KEL-260 cross-runtime invoices, preview, private proof, timeout, replay, cancellation and quota passed 10 provider requests",
+      "financeStatusCodes": {
+        "gateway.http.delete.204ae5a700316627": [
+          200,
+          409
+        ],
+        "gateway.http.delete.3cb448433df6cce5": [
+          404,
+          200,
+          409
+        ],
+        "gateway.http.delete.81ef924df5b6d9e4": [
+          404,
+          200,
+          200
+        ],
+        "gateway.http.patch.204ae5a700316627": [
+          404,
+          200
+        ],
+        "gateway.http.patch.3cb448433df6cce5": [
+          400,
+          200
+        ],
+        "gateway.http.post.02ed8bc62247390f": [
+          200,
+          200,
+          200
+        ],
+        "gateway.http.post.3e4a85f1013a493a": [
+          200,
+          409,
+          409
+        ],
+        "gateway.http.post.4044ae7e09327235": [
+          201,
+          409,
+          201
+        ],
+        "gateway.http.post.932031eb35eb09a0": [
+          200,
+          409
+        ],
+        "gateway.http.post.9ac7e6713c802f41": [
+          409,
+          404,
+          404,
+          200,
+          200,
+          200
+        ],
+        "gateway.http.post.b1d3177c6c7a3f72": [
+          403,
+          403,
+          201,
+          201
+        ],
+        "gateway.http.post.ecc57e51b9f9b908": [
+          422,
+          422,
+          201,
+          201,
+          409,
+          201,
+          201,
+          201,
+          201
+        ]
+      },
+      "handoff": {
+        "academicGo": {
+          "available": 40000,
+          "currency": "IDR",
+          "emails": 4,
+          "enrollment": 4,
+          "inquiries": 4,
+          "invoices": 4,
+          "ledger": 4
+        },
+        "cumulativeWithAcademicRust": {
+          "available": 80000,
+          "currency": "IDR",
+          "emails": 8,
+          "enrollment": 8,
+          "inquiries": 8,
+          "invoices": 8,
+          "ledger": 8
+        }
+      },
+      "readRequests": 154,
+      "restart": "private-email: two requests, one idempotency key, one persisted acknowledgement",
+      "workerResults": {
+        "billing.worker.expiry": {
+          "expiry": [
+            "order-5|paid|t|f",
+            "order-504|expired|t|f",
+            "order-6|expired|t|f"
+          ],
+          "ledger": [
+            "9007199254750893|12|3"
+          ],
+          "voucher": [
+            "1"
+          ]
+        },
+        "billing.worker.grace": {
+          "inquiries": 1,
+          "latePayment": "active",
+          "overdue": "suspended",
+          "staleClaim": "pending"
+        },
+        "billing.worker.lifecycle": {
+          "first": [
+            "resume|pending|1|academic service returned status code 503|t"
+          ],
+          "lifecycle": [
+            "resume|active|2||f"
+          ],
+          "resumeCalls": 2
+        },
+        "billing.worker.private-email": {
+          "email": [
+            [
+              "Link pembayaran kelas private",
+              "private-payment/00000000-0000-4000-8000-000000000503/e7cdd9c03e3062a35328dfe2eab6fbdce3c39b75b39b8d170de4fb2126648ec4"
+            ],
+            [
+              "Payment link subscription",
+              null
+            ],
+            [
+              "Payment reminder subscription",
+              null
+            ],
+            [
+              "Pembayaran berhasil",
+              null
+            ]
+          ],
+          "private": [
+            "t|t"
+          ]
+        },
+        "billing.worker.reconciliation": {
+          "ledger": [
+            "9007199254750893|12|3"
+          ],
+          "recovery": [
+            "activation|active|2||f",
+            "activation|active|2||f",
+            "release|active|3||f",
+            "release|active|1||f"
+          ]
+        },
+        "billing.worker.refund": {
+          "refund": [
+            "completed|1|",
+            "completed|1|",
+            "completed|1|"
+          ]
+        },
+        "billing.worker.renewal": {
+          "provider": [
+            [
+              10000,
+              "VC",
+              20160
+            ]
+          ],
+          "renewal": [
+            "pending|10000|0|0|10000|1|t|t"
+          ],
+          "subscription": [
+            "active|0"
+          ]
+        }
+      }
+    },
+    "legacy": {
+      "browser": [
+        "Login OK",
+        "Catalog and checkout OK",
+        "{\"currency\": \"IDR\", \"invoices\": 1, \"ledger\": 1, \"available\": 10000, \"enrollment\": 1, \"inquiries\": 1, \"emails\": 1}",
+        "Active enrollment and chat OK"
+      ],
+      "callbacks": [
+        "Callback 1000 OK: signed, invalid, timeout, late, replay, refund, sandbox, lease, requeue, parallel",
+        "Callback 1020 OK: signed, invalid, timeout, late, replay, refund, sandbox, lease, requeue, parallel",
+        "Callback 1040 OK: signed, invalid, timeout, late, replay, refund, sandbox, lease, requeue, parallel",
+        "Callback 1060 OK: signed, invalid, timeout, late, replay, refund, sandbox, lease, requeue, parallel"
+      ],
+      "checkout": "KEL-260 cross-runtime invoices, preview, private proof, timeout, replay, cancellation and quota passed 10 provider requests",
+      "financeStatusCodes": {
+        "gateway.http.delete.204ae5a700316627": [
+          200,
+          409
+        ],
+        "gateway.http.delete.3cb448433df6cce5": [
+          404,
+          200,
+          409
+        ],
+        "gateway.http.delete.81ef924df5b6d9e4": [
+          404,
+          200,
+          200
+        ],
+        "gateway.http.patch.204ae5a700316627": [
+          404,
+          200
+        ],
+        "gateway.http.patch.3cb448433df6cce5": [
+          400,
+          200
+        ],
+        "gateway.http.post.02ed8bc62247390f": [
+          200,
+          200,
+          200
+        ],
+        "gateway.http.post.3e4a85f1013a493a": [
+          200,
+          409,
+          409
+        ],
+        "gateway.http.post.4044ae7e09327235": [
+          201,
+          409,
+          201
+        ],
+        "gateway.http.post.932031eb35eb09a0": [
+          200,
+          409
+        ],
+        "gateway.http.post.9ac7e6713c802f41": [
+          409,
+          404,
+          404,
+          200,
+          200,
+          200
+        ],
+        "gateway.http.post.b1d3177c6c7a3f72": [
+          403,
+          403,
+          201,
+          201
+        ],
+        "gateway.http.post.ecc57e51b9f9b908": [
+          422,
+          422,
+          201,
+          201,
+          409,
+          201,
+          201,
+          201,
+          201
+        ]
+      },
+      "handoff": {
+        "academicGo": {
+          "available": 40000,
+          "currency": "IDR",
+          "emails": 4,
+          "enrollment": 4,
+          "inquiries": 4,
+          "invoices": 4,
+          "ledger": 4
+        },
+        "cumulativeWithAcademicRust": {
+          "available": 80000,
+          "currency": "IDR",
+          "emails": 8,
+          "enrollment": 8,
+          "inquiries": 8,
+          "invoices": 8,
+          "ledger": 8
+        }
+      },
+      "readRequests": 154,
+      "restart": "private-email: two requests, one idempotency key, one persisted acknowledgement",
+      "workerResults": {
+        "billing.worker.expiry": {
+          "expiry": [
+            "order-5|paid|t|f",
+            "order-504|expired|t|f",
+            "order-6|expired|t|f"
+          ],
+          "ledger": [
+            "9007199254750893|12|3",
+            "0|0|3"
+          ],
+          "voucher": [
+            "1"
+          ]
+        },
+        "billing.worker.grace": {
+          "inquiries": 1,
+          "latePayment": "active",
+          "overdue": "suspended",
+          "staleClaim": "pending"
+        },
+        "billing.worker.lifecycle": {
+          "first": [
+            "resume|pending|1|academic service returned status code 503|t"
+          ],
+          "lifecycle": [
+            "resume|active|2||f"
+          ],
+          "resumeCalls": 2
+        },
+        "billing.worker.private-email": {
+          "email": [
+            [
+              "Link pembayaran kelas private",
+              "private-payment/00000000-0000-4000-8000-000000000503/e7cdd9c03e3062a35328dfe2eab6fbdce3c39b75b39b8d170de4fb2126648ec4"
+            ],
+            [
+              "Payment link subscription",
+              null
+            ],
+            [
+              "Payment reminder subscription",
+              null
+            ],
+            [
+              "Pembayaran berhasil",
+              null
+            ]
+          ],
+          "private": [
+            "t|t"
+          ]
+        },
+        "billing.worker.reconciliation": {
+          "ledger": [
+            "9007199254750893|12|3",
+            "0|0|3"
+          ],
+          "recovery": [
+            "activation|active|2||f",
+            "activation|active|2||f",
+            "release|active|3||f",
+            "release|active|1||f"
+          ]
+        },
+        "billing.worker.refund": {
+          "refund": [
+            "completed|1|",
+            "completed|1|",
+            "completed|1|"
+          ]
+        },
+        "billing.worker.renewal": {
+          "provider": [
+            [
+              10000,
+              "VC",
+              20160
+            ]
+          ],
+          "renewal": [
+            "pending|10000|0|0|10000|1|t|t"
+          ],
+          "subscription": [
+            "active|0"
+          ]
+        }
+      }
+    }
+  },
+  "pins": {
+    "academic": {
+      "go": "164f20071811de59d62381ea31a517ee9943090b",
+      "rust": "594d553986cd48c16a3c8544b5535d4d992fdf90"
+    },
+    "billing": {
+      "go": "6b5309636916a7f37488c6bf98a71a5c3113b77d",
+      "rust": "0f22403eb784ea06a6e6a328a705d92572df495e"
+    },
+    "chat": {
+      "go": "2ddc1be448accd14353ec82a534e4eab6d2faa03",
+      "rust": "c5480fd97b78da0faa39c5ffc64ba8e7126796a0"
+    },
+    "gateway": {
+      "go": "656b584193615cbe175dabc6ed96e6c20565e638",
+      "rust": "4176ba8158e1271786fab7af52199cd1c000f669"
+    },
+    "identity": {
+      "go": "b38991a1c95295262061973f97867901958c135c",
+      "rust": "00ecdba5330026bd6622af1f78383e0d0c4cb5b4"
+    },
+    "web": "2ca20fabe286e35d9872da3f80224b299a925076"
+  },
+  "routes": {
+    "billing.internal.private-request-invoice": "POST /internal/billing/private-request-invoice",
+    "billing.internal.reconciliations": "GET /internal/billing/reconciliations",
+    "billing.internal.reconciliations.requeue": "POST /internal/billing/reconciliations/requeue",
+    "billing.internal.subscription-lifecycle": "GET /internal/billing/subscription-lifecycle",
+    "billing.internal.transactions": "POST /internal/billing/transactions",
+    "billing.internal.transactions.cancel": "POST /internal/billing/transactions/cancel",
+    "billing.internal.voucher-preview": "POST /internal/billing/vouchers/preview",
+    "gateway.http.delete.204ae5a700316627": "DELETE /api/v1/billing/bank-accounts/:id",
+    "gateway.http.delete.3cb448433df6cce5": "DELETE /api/v1/billing/vouchers/:id",
+    "gateway.http.delete.81ef924df5b6d9e4": "DELETE /api/v1/billing/withdrawals/:id",
+    "gateway.http.get.388e6f6f369e285e": "GET /api/v1/billing/transactions/export",
+    "gateway.http.get.3cb448433df6cce5": "GET /api/v1/billing/vouchers/:id",
+    "gateway.http.get.4044ae7e09327235": "GET /api/v1/billing/vouchers",
+    "gateway.http.get.6077b68881f02dc8": "GET /api/v1/billing/transactions/summary",
+    "gateway.http.get.699e13e98f558bee": "GET /api/v1/billing/ledger",
+    "gateway.http.get.81ef924df5b6d9e4": "GET /api/v1/billing/withdrawals/:id",
+    "gateway.http.get.9eac89bb8182a465": "GET /api/v1/billing/wallet",
+    "gateway.http.get.b1d3177c6c7a3f72": "GET /api/v1/billing/bank-accounts",
+    "gateway.http.get.c9200c303079023d": "GET /api/v1/billing/transactions/:id",
+    "gateway.http.get.cba35342d1430d48": "GET /api/v1/platform/withdrawals",
+    "gateway.http.get.e3bd50e0f8ea6226": "GET /api/v1/billing/transactions",
+    "gateway.http.get.ecc57e51b9f9b908": "GET /api/v1/billing/withdrawals",
+    "gateway.http.patch.204ae5a700316627": "PATCH /api/v1/billing/bank-accounts/:id",
+    "gateway.http.patch.3cb448433df6cce5": "PATCH /api/v1/billing/vouchers/:id",
+    "gateway.http.post.02ed8bc62247390f": "POST /api/v1/billing/bank-accounts/:id/set-primary",
+    "gateway.http.post.3e4a85f1013a493a": "POST /api/v1/platform/withdrawals/:id/paid",
+    "gateway.http.post.4044ae7e09327235": "POST /api/v1/billing/vouchers",
+    "gateway.http.post.805e6aa52d9c644f": "POST /api/v1/billing/webhooks/duitku",
+    "gateway.http.post.932031eb35eb09a0": "POST /api/v1/platform/withdrawals/:id/reject",
+    "gateway.http.post.9ac7e6713c802f41": "POST /api/v1/billing/transactions/:id/refund",
+    "gateway.http.post.b1d3177c6c7a3f72": "POST /api/v1/billing/bank-accounts",
+    "gateway.http.post.ecc57e51b9f9b908": "POST /api/v1/billing/withdrawals"
+  }
+}
