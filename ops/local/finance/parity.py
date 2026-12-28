@@ -16,7 +16,7 @@ import time
 
 SECRET = b"isolated-parity-fixture"
 DB_PORT = os.environ["KEL_FIXTURE_PG_PORT"]
-ENV = dict(PATH=os.environ["PATH"], DB_HOST="127.0.0.1", DB_PORT=DB_PORT, DB_USER="postgres",
+ENV = dict(PATH=os.environ["PATH"], DB_HOST="127.0.0.1", DB_PORT=DB_PORT, DB_USER="postgres", DB_PASSWORD=os.getenv("PGPASSWORD", ""),
            DB_SSLMODE="disable", JWT_SECRET=SECRET.decode(), PLATFORM_FACTOR_KEY="a"*64,
            INTERNAL_SERVICE_CREDENTIAL="isolated-fixture", IDENTITY_GRPC_HOST="127.0.0.1:50051",
            SUBSCRIPTION_WORKER_ENABLED="false", PAYMENT_RECONCILIATION_WORKER_ENABLED="false",

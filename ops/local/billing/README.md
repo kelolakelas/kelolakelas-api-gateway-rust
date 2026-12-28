@@ -1,3 +1,5 @@
+[KEL-242 handoff and browser instructions](GATE.md)
+
 # Billing local verification
 
 Use the peer revisions in [pins.json](pins.json), disposable PostgreSQL and
