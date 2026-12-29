@@ -1,0 +1,6 @@
+target/
+tests/
+ci/
+README.md
+SOURCES.md
+.gitignore
