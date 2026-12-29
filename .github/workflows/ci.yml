@@ -49,6 +49,8 @@ jobs:
         run: cargo test --locked --all-features
       - name: Build
         run: cargo build --locked --all-features
+      - name: Verify Linux server image, HTTPS and graceful shutdown
+        run: bash ci/image.sh
       - name: Check migration CLI
         working-directory: ops/database
         env:
