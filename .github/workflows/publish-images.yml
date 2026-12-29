@@ -1,0 +1,132 @@
+name: Publish Images
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      commit_sha:
+        description: "Commit SHA on main to publish (defaults to triggering ref)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: publish-images-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: publish-artifact-registry
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Determine verified commit SHA
+        id: meta
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_run" ]; then
+            echo "sha=${{ github.event.workflow_run.head_sha }}" >> "$GITHUB_OUTPUT"
+          elif [ -n "${{ inputs.commit_sha }}" ]; then
+            echo "sha=${{ inputs.commit_sha }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "sha=${{ github.sha }}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check out verified commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.meta.outputs.sha }}
+
+      - name: Verify Artifact Registry publishing variables are configured
+        env:
+          GCP_WIF_PROVIDER: ${{ vars.GCP_WIF_PROVIDER }}
+          GCP_IMAGE_PUBLISHER_SA: ${{ vars.GCP_IMAGE_PUBLISHER_SA }}
+          GCP_ARTIFACT_REGISTRY_URL: ${{ vars.GCP_ARTIFACT_REGISTRY_URL }}
+        run: |
+          for v in GCP_WIF_PROVIDER GCP_IMAGE_PUBLISHER_SA GCP_ARTIFACT_REGISTRY_URL; do
+            if [ -z "${!v}" ]; then
+              echo "ERROR: Repository/organization variable ${v} must be configured before publishing images." >&2
+              exit 1
+            fi
+          done
+
+      - name: Authenticate to Google Cloud via WIF
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_IMAGE_PUBLISHER_SA }}
+
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Configure Docker for Artifact Registry
+        env:
+          REGISTRY_URL: ${{ vars.GCP_ARTIFACT_REGISTRY_URL }}
+        run: |
+          REGISTRY_HOST="${REGISTRY_URL%%/*}"
+          gcloud auth configure-docker "$REGISTRY_HOST" --quiet
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and push kel-gateway and kel-db (linux/amd64)
+        id: push
+        env:
+          REGISTRY_URL: ${{ vars.GCP_ARTIFACT_REGISTRY_URL }}
+          SHA: ${{ steps.meta.outputs.sha }}
+        run: |
+          GW_TAG="${REGISTRY_URL}/kel-gateway:sha-${SHA}"
+          DB_TAG="${REGISTRY_URL}/kel-db:sha-${SHA}"
+
+          docker buildx build \
+            --platform linux/amd64 \
+            --target server \
+            --tag "$GW_TAG" \
+            --push \
+            --metadata-file /tmp/gateway-meta.json \
+            .
+
+          docker buildx build \
+            --platform linux/amd64 \
+            --tag "$DB_TAG" \
+            --push \
+            --metadata-file /tmp/db-meta.json \
+            ops/database
+
+          GW_DIGEST="$(jq -r '."containerimage.digest"' /tmp/gateway-meta.json)"
+          DB_DIGEST="$(jq -r '."containerimage.digest"' /tmp/db-meta.json)"
+
+          jq -n \
+            --arg commit "$SHA" \
+            --arg gw_repo "${REGISTRY_URL}/kel-gateway" \
+            --arg gw_digest "$GW_DIGEST" \
+            --arg db_repo "${REGISTRY_URL}/kel-db" \
+            --arg db_digest "$DB_DIGEST" \
+            '{
+              commit: $commit,
+              images: {
+                "kel-gateway": { repository: $gw_repo, digest: $gw_digest, ref: ($gw_repo + "@" + $gw_digest) },
+                "kel-db": { repository: $db_repo, digest: $db_digest, ref: ($db_repo + "@" + $db_digest) }
+              },
+              schema_heads: {
+                identity: 17,
+                academic: 1790900007,
+                billing: 20261006000000,
+                chat: 4
+              }
+            }' > /tmp/published-digests.json
+          cat /tmp/published-digests.json
+
+      - name: Upload published digest manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: published-digests-gateway-and-db-${{ steps.meta.outputs.sha }}
+          path: /tmp/published-digests.json
+          if-no-files-found: error

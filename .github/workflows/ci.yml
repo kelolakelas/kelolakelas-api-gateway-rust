@@ -65,6 +65,7 @@ jobs:
           cargo build --locked
           python3 -B tests/migrations.py
           python3 -B tests/seed.py
+          bash ci/image.sh
       - uses: actions/checkout@v4
         with:
           repository: kelolakelas/kelolakelas-identity-service-rust
