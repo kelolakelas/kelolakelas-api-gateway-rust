@@ -169,17 +169,57 @@ async fn migrate(conn: &mut PgConnection, service: &Service) -> Result<()> {
     Ok(())
 }
 
+async fn seed_identity(conn: &mut PgConnection, service: &Service) -> Result<()> {
+    if current(conn, service).await? != service.migrations.last().map(|(v, _)| *v) {
+        return Err("migrate identity before seeding");
+    }
+    let mut tx = conn.begin().await.map_err(|_| "begin failed")?;
+    // PostgreSQL treats NULL tenant IDs as distinct in the legacy unique constraint.
+    sqlx::query("LOCK TABLE roles IN SHARE ROW EXCLUSIVE MODE")
+        .execute(&mut *tx)
+        .await
+        .map_err(|_| "role lock failed")?;
+    let duplicate: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT name FROM roles WHERE tenant_id IS NULL
+         AND name IN ('Creator', 'Teacher') GROUP BY name HAVING count(*) > 1)",
+    )
+    .fetch_one(&mut *tx)
+    .await
+    .map_err(|_| "role check failed")?;
+    if duplicate {
+        return Err("ambiguous system roles");
+    }
+    sqlx::raw_sql(include_str!("identity_seed.sql"))
+        .execute(&mut *tx)
+        .await
+        .map_err(|_| "identity seed failed; transaction rolled back")?;
+    tx.commit()
+        .await
+        .map_err(|_| "seed commit failed; inspect roles before retry")?;
+    println!("identity bootstrap complete");
+    Ok(())
+}
+
 async fn run() -> Result<()> {
     let args: Vec<_> = env::args().skip(1).collect();
     let [command, name, database] = args.as_slice() else {
-        return Err("usage: kel-db migrate <identity|academic|billing|chat> <database>");
+        return Err(
+            "usage: kel-db migrate <identity|academic|billing|chat> <database> | kel-db seed identity <database>",
+        );
     };
-    if command != "migrate" {
+    if command == "seed" && name != "identity" {
+        return Err("seed is only available for identity");
+    }
+    if command != "seed" && command != "migrate" {
         return Err("unknown command");
     }
     let service = service(name)?;
     let mut conn = connect(database).await?;
-    migrate(&mut conn, &service).await
+    if command == "seed" {
+        seed_identity(&mut conn, &service).await
+    } else {
+        migrate(&mut conn, &service).await
+    }
 }
 
 #[tokio::main(flavor = "current_thread")]

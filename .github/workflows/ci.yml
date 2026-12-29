@@ -53,6 +53,7 @@ jobs:
           cargo test --locked
           cargo build --locked
           python3 -B tests/migrations.py
+          python3 -B tests/seed.py
       - name: Install pinned cargo-audit 0.23.0
         run: |
           curl -fsSL -o /tmp/cargo-audit.tgz https://github.com/rustsec/rustsec/releases/download/cargo-audit/v0.23.0/cargo-audit-x86_64-unknown-linux-gnu-v0.23.0.tgz
