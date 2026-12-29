@@ -111,7 +111,7 @@ def main():
                     ]
                 )
             row = psql(pg, db_name, "SELECT version || ':' || dirty FROM public.schema_migrations;")
-            assert row == f"{expected_head}:f", f"{service}: unexpected ledger {row}"
+            assert row == f"{expected_head}:false", f"{service}: unexpected ledger {row}"
             print(f"{service} ({db_name}): migrated cleanly to {expected_head} (idempotent)", flush=True)
 
         id_url = "postgres://keltest@127.0.0.1:5432/kelolakelas_identity?sslmode=disable"
