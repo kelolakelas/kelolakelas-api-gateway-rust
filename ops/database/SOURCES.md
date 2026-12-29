@@ -8,3 +8,5 @@ The Rust deployment CLI owns the forward SQL under `migrations/<service>`. Each 
 | academic | kelolakelas-academic-service | `164f20071811de59d62381ea31a517ee9943090b` | 19 | 1790900007 |
 | billing | kelolakelas-billing-service | `42a86cf19ec515fc97f37c3f54059c24312e6d13` | 20 | 20261006000000 |
 | chat | kelolakelas-chat-service | `2ddc1be448accd14353ec82a534e4eab6d2faa03` | 4 | 4 |
+
+Identity bootstrap uses the 49 names and descriptions from `kelolakelas-identity-service/seeders/000001_default_permissions_and_roles.sql` at the Identity revision above. The Creator role receives all 49 defaults. Teacher receives the 15 schedule, attendance, student_note and report defaults. The Rust command limits grants to those defaults and newly created system roles. Existing grants and descriptions are left intact.
