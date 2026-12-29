@@ -56,8 +56,22 @@ def check_layout(image):
 def wait_for_pg(container):
     deadline = time.monotonic() + 30
     while time.monotonic() < deadline:
+        # Query over TCP 127.0.0.1 so initdb's temporary Unix-socket-only server does not satisfy readiness.
         proc = subprocess.run(
-            ["docker", "exec", container, "pg_isready", "-U", "keltest", "-d", "postgres"],
+            [
+                "docker",
+                "exec",
+                container,
+                "psql",
+                "-h",
+                "127.0.0.1",
+                "-U",
+                "keltest",
+                "-d",
+                "postgres",
+                "-Atc",
+                "SELECT 1",
+            ],
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
         )
