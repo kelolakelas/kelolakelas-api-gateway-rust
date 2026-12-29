@@ -16,12 +16,18 @@ def sql(db, query):
     ).strip()
 
 
-def cli(db, service, expected=None, command="migrate", target=None):
+def database_url(db):
     host = quote(os.environ["PGHOST"], safe="")
     user = quote(os.environ["PGUSER"], safe="")
-    url = f"postgres://{user}@{host}:{os.environ['PGPORT']}/{db}?sslmode=disable"
+    password = os.getenv("PGPASSWORD")
+    if password:
+        user += ":" + quote(password, safe="")
+    return f"postgres://{user}@{host}:{os.environ['PGPORT']}/{db}?sslmode=disable"
+
+
+def cli(db, service, expected=None, command="migrate", target=None):
     result = subprocess.run(
-        [BIN, command, service, target or db], env=dict(os.environ, DATABASE_URL=url),
+        [BIN, command, service, target or db], env=dict(os.environ, DATABASE_URL=database_url(db)),
         text=True, capture_output=True, timeout=60,
     )
     if expected:

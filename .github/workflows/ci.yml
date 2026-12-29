@@ -28,6 +28,15 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 127.0.0.1:16379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - name: Install pinned Rust toolchain
@@ -54,6 +63,52 @@ jobs:
           cargo build --locked
           python3 -B tests/migrations.py
           python3 -B tests/seed.py
+      - uses: actions/checkout@v4
+        with:
+          repository: kelolakelas/kelolakelas-identity-service-rust
+          ref: 464a300384cfb7996efb594a0a15f308fbb06130
+          path: .ci/identity
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: kelolakelas/kelolakelas-academic-service-rust
+          ref: 594d553986cd48c16a3c8544b5535d4d992fdf90
+          path: .ci/academic
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: kelolakelas/kelolakelas-billing-service-rust
+          ref: b634c9061b6c2f5725be1908aa77d61bf226be75
+          path: .ci/billing
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: kelolakelas/kelolakelas-chat-service-rust
+          ref: c5480fd97b78da0faa39c5ffc64ba8e7126796a0
+          path: .ci/chat
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: kelolakelas/kelolakelas-api-gateway-rust
+          ref: 06c8228cc3cd98cf0f48a4cff35e8ab7d469f4f8
+          path: .ci/gateway
+          persist-credentials: false
+      - name: Exercise fresh and upgraded databases with five Rust servers
+        working-directory: ops/database
+        timeout-minutes: 20
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: "55493"
+          PGUSER: keltest
+          PGDATABASE: postgres
+          REDIS_PORT: "16379"
+          KEL_PG_IMAGE: postgres:18
+          KEL_BACKEND_ROOT: ${{ github.workspace }}/.ci
+          KEL_PREVIOUS_GATEWAY: ${{ github.workspace }}/.ci/gateway
+          KEL_PREVIOUS_IMAGES: kel-db-compat
+        run: |
+          python3 -B tests/previous_images.py
+          python3 -B tests/compatibility.py
       - name: Install pinned cargo-audit 0.23.0
         run: |
           curl -fsSL -o /tmp/cargo-audit.tgz https://github.com/rustsec/rustsec/releases/download/cargo-audit/v0.23.0/cargo-audit-x86_64-unknown-linux-gnu-v0.23.0.tgz
