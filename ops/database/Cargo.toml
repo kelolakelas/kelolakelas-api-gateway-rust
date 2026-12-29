@@ -1,0 +1,12 @@
+[package]
+name = "kel-db"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100.1"
+publish = false
+
+[dependencies]
+crc32fast = "1"
+sqlx = { version = "0.9", default-features = false, features = ["postgres", "runtime-tokio", "tls-rustls-ring-native-roots"] }
+tokio = { version = "1", features = ["macros", "rt", "time"] }
+url = "2"
