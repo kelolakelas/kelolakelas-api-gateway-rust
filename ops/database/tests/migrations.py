@@ -7,7 +7,7 @@ from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[1]
 BIN = ROOT / "target/debug/kel-db"
-HEADS = {"identity": 17, "academic": 1790900007, "billing": 20261006000000, "chat": 4}
+HEADS = {"identity": 18, "academic": 1790900007, "billing": 20261006000000, "chat": 4}
 
 
 def sql(db, query):
@@ -75,7 +75,7 @@ def test_recovery(db):
     assert sql(db, "SELECT count(*) FROM pg_indexes WHERE tablename='tenant_members' AND indexname='idx_tenant_members_user_id'") == "0"
     sql(db, "DROP TRIGGER reject_version ON schema_migrations")
     cli(db, "identity")
-    assert ledger(db) == "17|f"
+    assert ledger(db) == "18|f"
 
 
 def test_sql_failure(db):
@@ -92,7 +92,7 @@ def test_sql_failure(db):
     assert ledger(db) == "10|f"
     sql(db, "UPDATE users SET email='b@example.test' WHERE email='A@example.test'")
     cli(db, "identity")
-    assert ledger(db) == "17|f"
+    assert ledger(db) == "18|f"
 
 
 def test_lock(db):

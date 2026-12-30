@@ -277,6 +277,7 @@ fn limit_for(rate: &crate::gateway_config::RateLimits, path: &[u8]) -> (u64, u64
         b"/api/v1/auth/register" => (rate.register, rate.window),
         b"/api/v1/billing/webhooks/duitku" => (rate.webhook, rate.webhook_window),
         b"/api/v1/tenants/register"
+        | b"/api/v1/auth/refresh"
         | b"/api/v1/invitations/verify"
         | b"/api/v1/invitations/register" => (rate.public, rate.window),
         _ => (rate.protected, rate.window),
@@ -482,5 +483,27 @@ fn strip_hop_headers(headers: &mut HeaderMap) {
         "upgrade",
     ] {
         headers.remove(name);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn auth_refresh_uses_public_rate_limit_bucket() {
+        let rate = crate::gateway_config::RateLimits {
+            login: 5,
+            register: 10,
+            public: 60,
+            protected: 120,
+            window: 60,
+            webhook: 60,
+            webhook_window: 60,
+        };
+        assert_eq!(limit_for(&rate, b"/api/v1/auth/refresh"), (60, 60));
+        assert_eq!(limit_for(&rate, b"/api/v1/auth/login"), (5, 60));
+        assert_eq!(limit_for(&rate, b"/api/v1/auth/logout"), (120, 60));
+        assert_eq!(limit_for(&rate, b"/api/v1/auth/me"), (120, 60));
     }
 }

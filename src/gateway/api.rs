@@ -202,6 +202,21 @@ mod tests {
             Some((Guard::Session, Upstream::Identity))
         );
         assert_eq!(
+            route(&Method::POST, b"/api/v1/auth/refresh"),
+            Some((Guard::Public, Upstream::Identity))
+        );
+        assert_eq!(
+            route(&Method::POST, b"/api/v1/auth/logout"),
+            Some((Guard::Session, Upstream::Identity))
+        );
+        assert_eq!(
+            route(&Method::GET, b"/api/v1/auth/me"),
+            Some((Guard::Session, Upstream::Identity))
+        );
+        assert_eq!(route(&Method::GET, b"/api/v1/auth/refresh"), None);
+        assert_eq!(route(&Method::GET, b"/api/v1/auth/logout"), None);
+        assert_eq!(route(&Method::POST, b"/api/v1/auth/me"), None);
+        assert_eq!(
             route(&Method::DELETE, b"/api/v1/invitations/123"),
             Some((Guard::Tenant, Upstream::Identity))
         );

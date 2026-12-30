@@ -71,6 +71,10 @@ pub const IDENTITY: &[(i64, &str)] = &[
         17,
         include_str!("../migrations/identity/000017_existing_invitation_acceptance.up.sql"),
     ),
+    (
+        18,
+        include_str!("../migrations/identity/000018_auth_sessions.up.sql"),
+    ),
 ];
 
 pub const ACADEMIC: &[(i64, &str)] = &[

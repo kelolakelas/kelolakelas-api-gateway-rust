@@ -1116,4 +1116,17 @@ pub(crate) mod tests {
             assert!(!valid_number(bad), "{bad}");
         }
     }
+
+    #[test]
+    fn accepts_optional_sid_claim_from_identity() {
+        let ok = check(
+            &sign(
+                r#"{"user_id":"11111111-1111-4111-8111-111111111111","sid":"22222222-2222-4222-8222-222222222222","is_parent":true}"#,
+            ),
+            0,
+        )
+        .unwrap();
+        assert_eq!(ok.user_id, "11111111-1111-4111-8111-111111111111");
+        assert!(ok.is_parent);
+    }
 }
