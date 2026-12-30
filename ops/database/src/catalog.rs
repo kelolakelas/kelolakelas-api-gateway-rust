@@ -79,6 +79,10 @@ pub const IDENTITY: &[(i64, &str)] = &[
         19,
         include_str!("../migrations/identity/000019_user_device_tokens.up.sql"),
     ),
+    (
+        20,
+        include_str!("../migrations/identity/000020_configuration_rollout_and_secrets.up.sql"),
+    ),
 ];
 
 pub const ACADEMIC: &[(i64, &str)] = &[
