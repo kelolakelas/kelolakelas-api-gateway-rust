@@ -164,3 +164,52 @@ pub(super) const ROUTES: &[super::Route] = &[
     ("POST", b"chat/conversations/:id/messages", Tenant, Chat),
     ("POST", b"chat/conversations/:id/read", Tenant, Chat),
 ];
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::HashSet;
+
+    #[test]
+    fn routes_are_unique_non_internal_and_cover_all_upstreams() {
+        let mut seen = HashSet::new();
+        let mut has_identity = false;
+        let mut has_academic = false;
+        let mut has_billing = false;
+        let mut has_chat = false;
+
+        for &(method, path, guard, upstream) in ROUTES {
+            assert!(
+                matches!(method, "GET" | "POST" | "PUT" | "PATCH" | "DELETE"),
+                "unexpected method {method}"
+            );
+            assert!(
+                !path.starts_with(b"internal/"),
+                "internal route exposed on gateway: {}",
+                String::from_utf8_lossy(path)
+            );
+            assert!(
+                seen.insert((method, path)),
+                "duplicate route: {method} {}",
+                String::from_utf8_lossy(path)
+            );
+            if matches!(guard, Public) {
+                assert!(
+                    !path.starts_with(b"platform/configurations")
+                        && !path.starts_with(b"platform/secrets")
+                        && !path.starts_with(b"billing/wallet")
+                        && !path.starts_with(b"billing/withdrawals"),
+                    "sensitive route marked Public: {}",
+                    String::from_utf8_lossy(path)
+                );
+            }
+            match upstream {
+                Identity => has_identity = true,
+                Academic => has_academic = true,
+                Billing => has_billing = true,
+                Chat | ChatSocket => has_chat = true,
+            }
+        }
+        assert!(has_identity && has_academic && has_billing && has_chat);
+    }
+}

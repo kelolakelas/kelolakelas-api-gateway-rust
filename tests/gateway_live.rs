@@ -1010,3 +1010,82 @@ async fn attendance_bulk_routes_and_user_scoped_rate_limits() {
     peer_task.abort();
     redis_task.abort();
 }
+
+#[tokio::test]
+async fn dual_key_jwt_rotation_and_multi_upstream_routing() {
+    let make_peer = |name: &'static str| async move {
+        let tcp = listener().await;
+        let addr = tcp.local_addr().unwrap();
+        let app = Router::new()
+            .route(
+                "/api/v1/internal/session/check",
+                get(|| async { StatusCode::NO_CONTENT }),
+            )
+            .fallback(move || async move { axum::Json(serde_json::json!({"upstream": name})) });
+        let task = tokio::spawn(async move { axum::serve(tcp, app).await.unwrap() });
+        (addr, task)
+    };
+    let (id_addr, id_task) = make_peer("identity").await;
+    let (ac_addr, ac_task) = make_peer("academic").await;
+    let (bi_addr, bi_task) = make_peer("billing").await;
+    let (ch_addr, ch_task) = make_peer("chat").await;
+
+    let f = Fixture::new(id_addr).await;
+    let mut child = f
+        .command()
+        .env("JWT_SECRET", "gateway-new-secret")
+        .env("JWT_SECRET_PREVIOUS", "gateway-old-secret")
+        .env("IDENTITY_SERVICE_URL", format!("http://{id_addr}"))
+        .env("ACADEMIC_SERVICE_URL", format!("http://{ac_addr}"))
+        .env("BILLING_SERVICE_URL", format!("http://{bi_addr}"))
+        .env("CHAT_SERVICE_URL", format!("http://{ch_addr}"))
+        .spawn()
+        .unwrap();
+    f.listening().await;
+
+    let exp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs()
+        + 3600;
+    let tenant = "11111111-1111-4111-8111-111111111111";
+    let claims = format!(r#"{{"user_id":"rot-user","tenant_id":"{tenant}","exp":{exp}}}"#);
+    let new_tok = sign_hs256_jwt(b"gateway-new-secret", &claims);
+    let old_tok = sign_hs256_jwt(b"gateway-old-secret", &claims);
+    let bad_tok = sign_hs256_jwt(b"gateway-unknown-secret", &claims);
+    let base = format!("http://{}", f.gateway);
+
+    for (path, expected) in [
+        ("/api/v1/roles", "identity"),
+        ("/api/v1/categories", "academic"),
+        ("/api/v1/billing/wallet", "billing"),
+        ("/api/v1/chat/conversations", "chat"),
+    ] {
+        for tok in [&new_tok, &old_tok] {
+            let res = f
+                .client
+                .get(format!("{base}{path}"))
+                .bearer_auth(tok)
+                .send()
+                .await
+                .unwrap();
+            assert_eq!(res.status(), StatusCode::OK, "{path}");
+            let body: serde_json::Value = res.json().await.unwrap();
+            assert_eq!(body["upstream"], expected, "{path}");
+        }
+        let denied = f
+            .client
+            .get(format!("{base}{path}"))
+            .bearer_auth(&bad_tok)
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(denied.status(), StatusCode::UNAUTHORIZED, "{path}");
+    }
+
+    signal(&mut child).await;
+    assert!(exit(&mut child).await.success());
+    for task in [id_task, ac_task, bi_task, ch_task] {
+        task.abort();
+    }
+}
