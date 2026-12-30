@@ -22,6 +22,8 @@ pub(super) const ROUTES: &[super::Route] = &[
     ("POST", b"auth/tenant", Session, Identity),
     ("POST", b"auth/logout", Session, Identity),
     ("GET", b"auth/me", Session, Identity),
+    ("PUT", b"devices/push-token", Session, Identity),
+    ("DELETE", b"devices/push-token", Session, Identity),
     ("GET", b"platform/me", Platform, Identity),
     ("GET", b"platform/configurations", Platform, Identity),
     ("POST", b"platform/configurations/reports", Platform, Identity),

@@ -235,6 +235,24 @@ mod tests {
             route(&Method::GET, b"/api/v1/auth/me"),
             Some((Guard::Session, Upstream::Identity))
         );
+        assert_eq!(
+            route(&Method::PUT, b"/api/v1/devices/push-token"),
+            Some((Guard::Session, Upstream::Identity))
+        );
+        assert_eq!(
+            route(&Method::DELETE, b"/api/v1/devices/push-token"),
+            Some((Guard::Session, Upstream::Identity))
+        );
+        assert_eq!(route(&Method::GET, b"/api/v1/devices/push-token"), None);
+        assert_eq!(route(&Method::POST, b"/api/v1/devices/push-token"), None);
+        assert_eq!(
+            route(&Method::POST, b"/internal/devices/push-tokens/query"),
+            None
+        );
+        assert_eq!(
+            route(&Method::POST, b"/api/v1/internal/devices/push-tokens/query"),
+            None
+        );
         assert_eq!(route(&Method::GET, b"/api/v1/auth/refresh"), None);
         assert_eq!(route(&Method::GET, b"/api/v1/auth/logout"), None);
         assert_eq!(route(&Method::POST, b"/api/v1/auth/me"), None);
