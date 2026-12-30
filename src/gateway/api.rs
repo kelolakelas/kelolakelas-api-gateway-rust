@@ -198,6 +198,28 @@ mod tests {
             Some((Guard::Tenant, Upstream::Academic))
         );
         assert_eq!(
+            route(&Method::POST, b"/api/v1/attendance/bulk"),
+            Some((Guard::Tenant, Upstream::Academic))
+        );
+        assert_eq!(
+            route(&Method::GET, b"/api/v1/attendance/by-session"),
+            Some((Guard::Tenant, Upstream::Academic))
+        );
+        assert_eq!(
+            route(&Method::POST, b"/api/v1/attendance/by-session"),
+            Some((Guard::Tenant, Upstream::Academic))
+        );
+        // Ensure static attendance routes precede the parameterized :id pattern.
+        let by_session_idx = routes::ROUTES
+            .iter()
+            .position(|&(verb, path, _, _)| verb == "GET" && path == b"attendance/by-session")
+            .expect("GET attendance/by-session registered");
+        let by_id_idx = routes::ROUTES
+            .iter()
+            .position(|&(verb, path, _, _)| verb == "GET" && path == b"attendance/:id")
+            .expect("GET attendance/:id registered");
+        assert!(by_session_idx < by_id_idx);
+        assert_eq!(
             route(&Method::POST, b"/api/v1/invitations/accept"),
             Some((Guard::Session, Upstream::Identity))
         );

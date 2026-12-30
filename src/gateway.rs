@@ -233,6 +233,7 @@ async fn respond(
         return body(StatusCode::NO_CONTENT, None, Body::empty());
     }
     // RateLimitMiddleware: every /api/ request, matched route or not.
+    let matched = api::route(method, path);
     if path.starts_with(b"/api/") {
         let (limit, window) = limit_for(&state.cfg.rate, path);
         let limit = i64::try_from(limit).unwrap_or(i64::MAX);
@@ -241,7 +242,13 @@ async fn respond(
             .duration_since(UNIX_EPOCH)
             .unwrap_or_default()
             .as_secs();
-        let key = limit::key(client_ip, method.as_str(), path, window, now);
+        let subject = rate_limit_subject(
+            matched,
+            request.headers(),
+            state.cfg.jwt_secret.as_bytes(),
+            client_ip,
+        );
+        let key = limit::key(&subject, method.as_str(), path, window, now);
         if let limit::Verdict::Counted {
             remaining,
             retry_after,
@@ -257,7 +264,7 @@ async fn respond(
             }
         }
     }
-    if let Some((guard, upstream)) = api::route(method, path) {
+    if let Some((guard, upstream)) = matched {
         return api::serve(state, request, guard, upstream).await;
     }
     if *method != Method::GET {
@@ -266,6 +273,28 @@ async fn respond(
         return not_found(request).await;
     }
     next.run(request).await
+}
+
+/// Derive the rate-limit bucket subject. Protected routes use `user:<user_id>`
+/// only after the Bearer JWT signature and `exp`/`nbf` claims verify; public
+/// routes, unmatched paths, and invalid/missing tokens stay scoped to client IP.
+fn rate_limit_subject(
+    matched: Option<(api::Guard, api::Upstream)>,
+    headers: &HeaderMap,
+    jwt_secret: &[u8],
+    client_ip: &str,
+) -> String {
+    if let Some((api::Guard::Tenant | api::Guard::Session | api::Guard::Platform, _)) = matched
+        && let Some(token) = headers
+            .get(header::AUTHORIZATION)
+            .and_then(|value| value.as_bytes().strip_prefix(b"Bearer "))
+        && let Ok(claims) = jwt::parse(token, jwt_secret, SystemTime::now())
+        && !claims.user_id.is_empty()
+        && !claims.platform_pending
+    {
+        return format!("user:{}", claims.user_id);
+    }
+    client_ip.to_owned()
 }
 
 /// Go `RateLimitConfig.limitFor` on the decoded path.
@@ -505,5 +534,116 @@ mod tests {
         assert_eq!(limit_for(&rate, b"/api/v1/auth/login"), (5, 60));
         assert_eq!(limit_for(&rate, b"/api/v1/auth/logout"), (120, 60));
         assert_eq!(limit_for(&rate, b"/api/v1/auth/me"), (120, 60));
+    }
+
+    fn sign_test_jwt(secret: &[u8], payload: &str) -> String {
+        fn b64url(bytes: &[u8]) -> String {
+            const TABLE: &[u8; 64] =
+                b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+            let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
+            for chunk in bytes.chunks(3) {
+                let b0 = u32::from(chunk[0]);
+                let b1 = u32::from(*chunk.get(1).unwrap_or(&0));
+                let b2 = u32::from(*chunk.get(2).unwrap_or(&0));
+                let bits = (b0 << 16) | (b1 << 8) | b2;
+                out.push(TABLE[((bits >> 18) & 63) as usize] as char);
+                out.push(TABLE[((bits >> 12) & 63) as usize] as char);
+                if chunk.len() > 1 {
+                    out.push(TABLE[((bits >> 6) & 63) as usize] as char);
+                }
+                if chunk.len() > 2 {
+                    out.push(TABLE[(bits & 63) as usize] as char);
+                }
+            }
+            out
+        }
+        let header = b64url(br#"{"alg":"HS256","typ":"JWT"}"#);
+        let claims = b64url(payload.as_bytes());
+        let signed = format!("{header}.{claims}");
+        let tag = ring::hmac::sign(
+            &ring::hmac::Key::new(ring::hmac::HMAC_SHA256, secret),
+            signed.as_bytes(),
+        );
+        format!("{signed}.{}", b64url(tag.as_ref()))
+    }
+
+    fn bearer(token: &str) -> HeaderMap {
+        let mut map = HeaderMap::new();
+        map.insert(
+            header::AUTHORIZATION,
+            HeaderValue::from_str(&format!("Bearer {token}")).unwrap(),
+        );
+        map
+    }
+
+    #[test]
+    fn rate_limit_subject_uses_verified_user_id_only_on_protected_routes() {
+        let secret = b"unit-test-secret";
+        let now = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_secs();
+        let valid = sign_test_jwt(
+            secret,
+            &format!(r#"{{"user_id":"user-123","exp":{}}}"#, now + 300),
+        );
+        let expired = sign_test_jwt(
+            secret,
+            &format!(r#"{{"user_id":"user-123","exp":{}}}"#, now - 10),
+        );
+        let wrong_sig = sign_test_jwt(
+            b"other-secret",
+            &format!(r#"{{"user_id":"user-123","exp":{}}}"#, now + 300),
+        );
+        let pending = sign_test_jwt(
+            secret,
+            &format!(
+                r#"{{"user_id":"user-123","platform_pending":true,"exp":{}}}"#,
+                now + 300
+            ),
+        );
+
+        let tenant_route = Some((api::Guard::Tenant, api::Upstream::Academic));
+        let session_route = Some((api::Guard::Session, api::Upstream::Identity));
+        let platform_route = Some((api::Guard::Platform, api::Upstream::Identity));
+        let public_route = Some((api::Guard::Public, api::Upstream::Identity));
+
+        assert_eq!(
+            rate_limit_subject(tenant_route, &bearer(&valid), secret, "203.0.113.1"),
+            "user:user-123"
+        );
+        assert_eq!(
+            rate_limit_subject(session_route, &bearer(&valid), secret, "203.0.113.1"),
+            "user:user-123"
+        );
+        assert_eq!(
+            rate_limit_subject(platform_route, &bearer(&valid), secret, "203.0.113.1"),
+            "user:user-123"
+        );
+        // Public routes, unmatched routes, and unverified/expired/pending tokens fall back to IP.
+        assert_eq!(
+            rate_limit_subject(public_route, &bearer(&valid), secret, "203.0.113.1"),
+            "203.0.113.1"
+        );
+        assert_eq!(
+            rate_limit_subject(None, &bearer(&valid), secret, "203.0.113.1"),
+            "203.0.113.1"
+        );
+        assert_eq!(
+            rate_limit_subject(tenant_route, &HeaderMap::new(), secret, "203.0.113.1"),
+            "203.0.113.1"
+        );
+        assert_eq!(
+            rate_limit_subject(tenant_route, &bearer(&expired), secret, "203.0.113.1"),
+            "203.0.113.1"
+        );
+        assert_eq!(
+            rate_limit_subject(tenant_route, &bearer(&wrong_sig), secret, "203.0.113.1"),
+            "203.0.113.1"
+        );
+        assert_eq!(
+            rate_limit_subject(tenant_route, &bearer(&pending), secret, "203.0.113.1"),
+            "203.0.113.1"
+        );
     }
 }
