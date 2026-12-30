@@ -674,3 +674,339 @@ async fn sigterm_stops_accepting_and_finishes_live_readiness() {
     assert!(exit(&mut child).await.success());
     task.abort();
 }
+
+fn sign_hs256_jwt(secret: &[u8], payload: &str) -> String {
+    fn b64url(bytes: &[u8]) -> String {
+        const TABLE: &[u8; 64] =
+            b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+        let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
+        for chunk in bytes.chunks(3) {
+            let b0 = u32::from(chunk[0]);
+            let b1 = u32::from(*chunk.get(1).unwrap_or(&0));
+            let b2 = u32::from(*chunk.get(2).unwrap_or(&0));
+            let bits = (b0 << 16) | (b1 << 8) | b2;
+            out.push(TABLE[((bits >> 18) & 63) as usize] as char);
+            out.push(TABLE[((bits >> 12) & 63) as usize] as char);
+            if chunk.len() > 1 {
+                out.push(TABLE[((bits >> 6) & 63) as usize] as char);
+            }
+            if chunk.len() > 2 {
+                out.push(TABLE[(bits & 63) as usize] as char);
+            }
+        }
+        out
+    }
+    let header = b64url(br#"{"alg":"HS256","typ":"JWT"}"#);
+    let claims = b64url(payload.as_bytes());
+    let signed = format!("{header}.{claims}");
+    let tag = ring::hmac::sign(
+        &ring::hmac::Key::new(ring::hmac::HMAC_SHA256, secret),
+        signed.as_bytes(),
+    );
+    format!("{signed}.{}", b64url(tag.as_ref()))
+}
+
+async fn read_resp_command(
+    reader: &mut BufReader<tokio::net::tcp::OwnedReadHalf>,
+) -> Option<Vec<String>> {
+    let mut line = String::new();
+    if reader.read_line(&mut line).await.ok()? == 0 {
+        return None;
+    }
+    let trimmed = line.trim_end_matches(&['\r', '\n'][..]);
+    if let Some(count) = trimmed.strip_prefix('*') {
+        let count: usize = count.parse().ok()?;
+        let mut args = Vec::with_capacity(count);
+        for _ in 0..count {
+            line.clear();
+            if reader.read_line(&mut line).await.ok()? == 0 {
+                return None;
+            }
+            let len: usize = line.trim().strip_prefix('$')?.parse().ok()?;
+            let mut buf = vec![0_u8; len + 2];
+            reader.read_exact(&mut buf).await.ok()?;
+            args.push(String::from_utf8_lossy(&buf[..len]).into_owned());
+        }
+        Some(args)
+    } else {
+        Some(trimmed.split_whitespace().map(str::to_owned).collect())
+    }
+}
+
+async fn spawn_fake_redis() -> (SocketAddr, tokio::task::JoinHandle<()>) {
+    let redis_listener = listener().await;
+    let addr = redis_listener.local_addr().unwrap();
+    let counts = std::sync::Arc::new(tokio::sync::Mutex::new(std::collections::HashMap::<
+        String,
+        i64,
+    >::new()));
+    let task = tokio::spawn(async move {
+        loop {
+            let Ok((stream, _)) = redis_listener.accept().await else {
+                break;
+            };
+            let counts = counts.clone();
+            tokio::spawn(async move {
+                let (read_half, mut write_half) = stream.into_split();
+                let mut reader = BufReader::new(read_half);
+                while let Some(args) = read_resp_command(&mut reader).await {
+                    let cmd = args
+                        .first()
+                        .map(|s| s.to_ascii_uppercase())
+                        .unwrap_or_default();
+                    let reply = match cmd.as_str() {
+                        "PING" => "+PONG\r\n".to_owned(),
+                        "HELLO" => "-ERR unknown command\r\n".to_owned(),
+                        "CLIENT" => "+OK\r\n".to_owned(),
+                        "EVAL" => {
+                            let key = args.get(3).cloned().unwrap_or_default();
+                            let mut map = counts.lock().await;
+                            let entry = map.entry(key).or_insert(0);
+                            *entry += 1;
+                            format!("+{}:60\r\n", *entry)
+                        }
+                        _ => "+OK\r\n".to_owned(),
+                    };
+                    if write_half.write_all(reply.as_bytes()).await.is_err() {
+                        break;
+                    }
+                }
+            });
+        }
+    });
+    (addr, task)
+}
+
+#[tokio::test]
+async fn attendance_bulk_routes_and_user_scoped_rate_limits() {
+    let upstream = listener().await;
+    let f = Fixture::new(upstream.local_addr().unwrap()).await;
+    let (redis_addr, redis_task) = spawn_fake_redis().await;
+    let app = Router::new()
+        .route(
+            "/api/v1/internal/session/check",
+            get(|| async { StatusCode::NO_CONTENT }),
+        )
+        .route(
+            "/api/v1/auth/login",
+            axum::routing::post(|| async { StatusCode::OK }),
+        )
+        .route(
+            "/api/v1/attendance/bulk",
+            axum::routing::post(|headers: HeaderMap| async move {
+                let tenant = headers
+                    .get("x-tenant-id")
+                    .and_then(|v| v.to_str().ok())
+                    .unwrap_or_default()
+                    .to_owned();
+                axum::Json(serde_json::json!({"route":"bulk","tenant":tenant}))
+            }),
+        )
+        .route(
+            "/api/v1/attendance/by-session",
+            get(|headers: HeaderMap| async move {
+                let tenant = headers
+                    .get("x-tenant-id")
+                    .and_then(|v| v.to_str().ok())
+                    .unwrap_or_default()
+                    .to_owned();
+                axum::Json(serde_json::json!({"route":"by-session-get","tenant":tenant}))
+            })
+            .post(|headers: HeaderMap| async move {
+                let tenant = headers
+                    .get("x-tenant-id")
+                    .and_then(|v| v.to_str().ok())
+                    .unwrap_or_default()
+                    .to_owned();
+                axum::Json(serde_json::json!({"route":"by-session-post","tenant":tenant}))
+            }),
+        )
+        .route(
+            "/api/v1/attendance/{id}",
+            get(|| async { axum::Json(serde_json::json!({"route":"by-id"})) }),
+        );
+    let peer_task = tokio::spawn(async move { axum::serve(upstream, app).await.unwrap() });
+    let mut child = f
+        .command()
+        .env("REDIS_PORT", redis_addr.port().to_string())
+        .env("RATE_LIMIT_PROTECTED_REQUESTS", "2")
+        .env("RATE_LIMIT_LOGIN_REQUESTS", "2")
+        .spawn()
+        .unwrap();
+    f.listening().await;
+
+    let secret = b"gateway-fixture-only";
+    let exp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs()
+        + 3600;
+    let tenant = "11111111-1111-4111-8111-111111111111";
+    let user_a = sign_hs256_jwt(
+        secret,
+        &format!(r#"{{"user_id":"user-a","tenant_id":"{tenant}","exp":{exp}}}"#),
+    );
+    let user_b = sign_hs256_jwt(
+        secret,
+        &format!(r#"{{"user_id":"user-b","tenant_id":"{tenant}","exp":{exp}}}"#),
+    );
+    let base = format!("http://{}", f.gateway);
+
+    // Unauthenticated attendance routes are rejected with 401.
+    assert_eq!(
+        f.client
+            .post(format!("{base}/api/v1/attendance/bulk"))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        StatusCode::UNAUTHORIZED
+    );
+    assert_eq!(
+        f.client
+            .get(format!("{base}/api/v1/attendance/by-session"))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        StatusCode::UNAUTHORIZED
+    );
+    assert_eq!(
+        f.client
+            .post(format!("{base}/api/v1/attendance/by-session"))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        StatusCode::UNAUTHORIZED
+    );
+
+    // Static routes reach their exact handlers (not /attendance/:id) and carry x-tenant-id.
+    let bulk = f
+        .client
+        .post(format!("{base}/api/v1/attendance/bulk"))
+        .bearer_auth(&user_a)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(bulk.status(), StatusCode::OK);
+    let bulk_json: serde_json::Value = bulk.json().await.unwrap();
+    assert_eq!(bulk_json["route"], "bulk");
+    assert_eq!(bulk_json["tenant"], tenant);
+
+    // User A uses remaining quota (2nd request -> 200, 3rd -> 429 with Retry-After).
+    let a2 = f
+        .client
+        .post(format!("{base}/api/v1/attendance/bulk"))
+        .bearer_auth(&user_a)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(a2.status(), StatusCode::OK);
+    let a3 = f
+        .client
+        .post(format!("{base}/api/v1/attendance/bulk"))
+        .bearer_auth(&user_a)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(a3.status(), StatusCode::TOO_MANY_REQUESTS);
+    assert!(a3.headers().contains_key("retry-after"));
+
+    // User B from the same IP has an independent protected quota.
+    let b1 = f
+        .client
+        .post(format!("{base}/api/v1/attendance/bulk"))
+        .bearer_auth(&user_b)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(b1.status(), StatusCode::OK);
+    let b2 = f
+        .client
+        .post(format!("{base}/api/v1/attendance/bulk"))
+        .bearer_auth(&user_b)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(b2.status(), StatusCode::OK);
+    let b3 = f
+        .client
+        .post(format!("{base}/api/v1/attendance/bulk"))
+        .bearer_auth(&user_b)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(b3.status(), StatusCode::TOO_MANY_REQUESTS);
+
+    // Invalid JWT does not consume an authenticated user's bucket.
+    let bad = f
+        .client
+        .get(format!("{base}/api/v1/attendance/by-session"))
+        .bearer_auth("invalid.token.value")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(bad.status(), StatusCode::UNAUTHORIZED);
+    let by_session_get = f
+        .client
+        .get(format!("{base}/api/v1/attendance/by-session"))
+        .bearer_auth(&user_a)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(by_session_get.status(), StatusCode::OK);
+    assert_eq!(
+        by_session_get.json::<serde_json::Value>().await.unwrap()["route"],
+        "by-session-get"
+    );
+    let by_session_post = f
+        .client
+        .post(format!("{base}/api/v1/attendance/by-session"))
+        .bearer_auth(&user_a)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(by_session_post.status(), StatusCode::OK);
+    assert_eq!(
+        by_session_post.json::<serde_json::Value>().await.unwrap()["route"],
+        "by-session-post"
+    );
+
+    // Public login route remains IP-scoped even when Authorization headers differ.
+    assert_eq!(
+        f.client
+            .post(format!("{base}/api/v1/auth/login"))
+            .bearer_auth(&user_a)
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        StatusCode::OK
+    );
+    assert_eq!(
+        f.client
+            .post(format!("{base}/api/v1/auth/login"))
+            .bearer_auth(&user_b)
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        StatusCode::OK
+    );
+    assert_eq!(
+        f.client
+            .post(format!("{base}/api/v1/auth/login"))
+            .bearer_auth(&user_b)
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        StatusCode::TOO_MANY_REQUESTS
+    );
+
+    signal(&mut child).await;
+    assert!(exit(&mut child).await.success());
+    peer_task.abort();
+    redis_task.abort();
+}
