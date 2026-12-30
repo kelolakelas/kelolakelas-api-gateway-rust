@@ -508,3 +508,47 @@ pub(super) fn envelope(status: StatusCode, message: &str) -> Response {
         serde_json::json!({"status":"error", "message":message, "data":null}),
     )
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn upstream_uri_merges_base_path_and_query() {
+        let base = Url::parse("http://127.0.0.1:8081/prefix/?a=1").unwrap();
+        let uri = upstream_uri(&base, "/api/v1/classes", Some("page=2")).unwrap();
+        assert_eq!(
+            uri.to_string(),
+            "http://127.0.0.1:8081/prefix/api/v1/classes?a=1&page=2"
+        );
+
+        let plain = Url::parse("http://127.0.0.1:8081").unwrap();
+        assert_eq!(
+            upstream_uri(&plain, "/health", None).unwrap().to_string(),
+            "http://127.0.0.1:8081/health"
+        );
+        assert_eq!(
+            upstream_uri(&plain, "/health", Some("v=1"))
+                .unwrap()
+                .to_string(),
+            "http://127.0.0.1:8081/health?v=1"
+        );
+    }
+
+    #[test]
+    fn safe_swagger_path_rejects_traversal_and_encoded_separators() {
+        assert!(safe_swagger_path("/swagger/index.html"));
+        assert!(safe_swagger_path("/swagger/doc.json"));
+        assert!(!safe_swagger_path("/api/v1/classes"));
+        assert!(!safe_swagger_path("/swagger/../secret"));
+        assert!(!safe_swagger_path("/swagger/%2e%2e/secret"));
+        assert!(!safe_swagger_path("/swagger/foo%2fbar"));
+        assert!(!safe_swagger_path("/swagger/foo\\bar"));
+    }
+
+    #[test]
+    fn envelope_uses_requested_status() {
+        let res = envelope(StatusCode::BAD_GATEWAY, "Upstream unavailable");
+        assert_eq!(res.status(), StatusCode::BAD_GATEWAY);
+    }
+}

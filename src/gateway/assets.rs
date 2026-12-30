@@ -178,3 +178,44 @@ fn serve_asset(request: &Request, raw: &str) -> Response {
     );
     res
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn service_docs_serves_embedded_index_and_spec_with_content_types() {
+        initialize();
+        let req = Request::builder()
+            .uri("/identity/swagger/doc.json")
+            .body(axum::body::Body::empty())
+            .unwrap();
+        let doc = service_docs(&req, "identity", "/swagger/doc.json");
+        assert_eq!(doc.status(), StatusCode::OK);
+        assert_eq!(
+            doc.headers().get(header::CONTENT_TYPE).unwrap(),
+            super::super::JSON
+        );
+
+        let idx = service_docs(&req, "academic", "/swagger/index.html");
+        assert_eq!(idx.status(), StatusCode::OK);
+        assert_eq!(idx.headers().get(header::CONTENT_TYPE).unwrap(), HTML);
+
+        let missing_svc = service_docs(&req, "unknown", "/swagger/doc.json");
+        assert_eq!(missing_svc.status(), StatusCode::NOT_FOUND);
+    }
+
+    #[test]
+    fn missing_asset_returns_404_with_nosniff() {
+        let req = Request::builder()
+            .uri("/swagger/does-not-exist.js")
+            .body(axum::body::Body::empty())
+            .unwrap();
+        let res = serve_asset(&req, "does-not-exist.js");
+        assert_eq!(res.status(), StatusCode::NOT_FOUND);
+        assert_eq!(
+            res.headers().get(header::X_CONTENT_TYPE_OPTIONS).unwrap(),
+            "nosniff"
+        );
+    }
+}

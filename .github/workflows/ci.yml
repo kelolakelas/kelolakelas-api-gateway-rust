@@ -45,8 +45,11 @@ jobs:
         run: cargo fmt --all -- --check
       - name: Lint
         run: cargo clippy --locked --all-targets --all-features -- -D warnings
-      - name: Test
-        run: cargo test --locked --all-features
+      - name: Test (unit + integration + real Redis)
+        env:
+          CI_REQUIRE_REDIS_TESTS: "1"
+          TEST_REDIS_URL: redis://127.0.0.1:16379
+        run: cargo test --locked --all-features -- --include-ignored
       - name: Build
         run: cargo build --locked --all-features
       - name: Verify Linux server image, HTTPS and graceful shutdown
