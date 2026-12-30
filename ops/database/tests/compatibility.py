@@ -105,7 +105,12 @@ def prepare(stack, service, legacy):
     expected = schema(reference)
     changes = cli(db, service)
     if legacy:
-        assert changes.count("applying version") == 2
+        expected_applied = sum(
+            1
+            for path in (ROOT / "migrations" / service).glob("*.up.sql")
+            if LEGACY[service] < int(path.name.split("_")[0]) <= HEADS[service]
+        )
+        assert changes.count("applying version") == expected_applied
         assert sql(db, READ[service]) == before
     assert ledger(db) == f"{HEADS[service]}|f"
     assert schema(db) == expected, f"{service} schema differs from baseline"
@@ -264,7 +269,7 @@ def test_blocked_release():
         assert ledger(db) == "10|f"
         sql(db, "UPDATE users SET email='b@example.test' WHERE email='A@example.test'")
         cli(db, "identity")
-        assert ledger(db) == "18|f"
+        assert ledger(db) == f"{HEADS['identity']}|f"
         print("failed migration blocked rollout, retry passed", flush=True)
 
 
