@@ -58,6 +58,7 @@ impl RateLimits {
             "/api/v1/auth/register" => (self.register, self.window),
             "/api/v1/billing/webhooks/duitku" => (self.webhook, self.webhook_window),
             "/api/v1/tenants/register"
+            | "/api/v1/auth/refresh"
             | "/api/v1/invitations/verify"
             | "/api/v1/invitations/register" => (self.public, self.window),
             _ => (self.protected, self.window),

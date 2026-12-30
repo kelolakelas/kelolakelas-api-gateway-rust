@@ -5,6 +5,7 @@ use super::{Guard::*, Upstream::*};
 pub(super) const ROUTES: &[super::Route] = &[
     ("POST", b"auth/register", Public, Identity),
     ("POST", b"auth/login", Public, Identity),
+    ("POST", b"auth/refresh", Public, Identity),
     ("POST", b"auth/password-reset/request", Public, Identity),
     ("POST", b"auth/password-reset/confirm", Public, Identity),
     ("POST", b"platform/auth/login", Public, Identity),
@@ -19,6 +20,8 @@ pub(super) const ROUTES: &[super::Route] = &[
     ("POST", b"invitations/accept", Session, Identity),
     ("GET", b"auth/memberships", Session, Identity),
     ("POST", b"auth/tenant", Session, Identity),
+    ("POST", b"auth/logout", Session, Identity),
+    ("GET", b"auth/me", Session, Identity),
     ("GET", b"platform/me", Platform, Identity),
     ("GET", b"platform/configurations", Platform, Identity),
     ("POST", b"platform/configurations/reports", Platform, Identity),

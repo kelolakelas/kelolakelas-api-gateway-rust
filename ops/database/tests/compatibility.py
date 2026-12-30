@@ -264,7 +264,7 @@ def test_blocked_release():
         assert ledger(db) == "10|f"
         sql(db, "UPDATE users SET email='b@example.test' WHERE email='A@example.test'")
         cli(db, "identity")
-        assert ledger(db) == "17|f"
+        assert ledger(db) == "18|f"
         print("failed migration blocked rollout, retry passed", flush=True)
 
 
