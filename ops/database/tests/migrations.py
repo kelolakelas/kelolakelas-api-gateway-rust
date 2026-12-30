@@ -7,7 +7,7 @@ from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[1]
 BIN = ROOT / "target/debug/kel-db"
-HEADS = {"identity": 19, "academic": 1790900007, "billing": 20261006000000, "chat": 4}
+HEADS = {"identity": 19, "academic": 1790900007, "billing": 20261006000000, "chat": 5}
 
 
 def sql(db, query):

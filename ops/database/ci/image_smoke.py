@@ -15,7 +15,7 @@ SERVICES = [
     ("identity", "kelolakelas_identity", 19),
     ("academic", "kelolakelas_academic", 1790900007),
     ("billing", "kelolakelas_billing", 20261006000000),
-    ("chat", "kelolakelas_chat", 4),
+    ("chat", "kelolakelas_chat", 5),
 ]
 
 

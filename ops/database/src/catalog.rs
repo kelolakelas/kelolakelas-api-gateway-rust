@@ -271,4 +271,8 @@ pub const CHAT: &[(i64, &str)] = &[
         4,
         include_str!("../migrations/chat/000004_private_lifecycle.up.sql"),
     ),
+    (
+        5,
+        include_str!("../migrations/chat/000005_push_outbox.up.sql"),
+    ),
 ];
