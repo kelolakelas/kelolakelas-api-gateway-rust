@@ -135,6 +135,80 @@ jobs:
           path: /tmp/cargo-audit.json
           if-no-files-found: error
 
+  e2e:
+    name: e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: keltest
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 127.0.0.1:55493:5432
+        options: >-
+          --health-cmd "pg_isready -U keltest"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 127.0.0.1:16379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: kelolakelas/kelolakelas-identity-service-rust
+          ref: bf7b2096e4c6a9cc9a1770a20ade19fca4e65bda
+          path: .e2e/identity
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: kelolakelas/kelolakelas-academic-service-rust
+          ref: 6a5c061e16e8946b54c087f2939d29dc0b0d6fd5
+          path: .e2e/academic
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: kelolakelas/kelolakelas-billing-service-rust
+          ref: c4d10ead2616a1667d95604e9a02118ddf43dce6
+          path: .e2e/billing
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: kelolakelas/kelolakelas-chat-service-rust
+          ref: 566dc5b15b08c631bf379e964b277a17b5e68b58
+          path: .e2e/chat
+          persist-credentials: false
+      - name: Install pinned Rust toolchain
+        run: rustup show
+      - name: Build 5 Rust server binaries
+        run: |
+          cargo build --locked --all-features
+          for svc in identity academic billing chat; do
+            (cd ".e2e/${svc}" && cargo build --locked --all-features --bin "${svc}-server")
+          done
+      - name: Run 5-service non-Duitku E2E suite
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: "55493"
+          PGUSER: keltest
+          REDIS_HOST: 127.0.0.1
+          REDIS_PORT: "16379"
+          KEL_E2E_GATEWAY_BIN: ${{ github.workspace }}/target/debug/kel-gateway
+          KEL_E2E_IDENTITY_BIN: ${{ github.workspace }}/.e2e/identity/target/debug/identity-server
+          KEL_E2E_ACADEMIC_BIN: ${{ github.workspace }}/.e2e/academic/target/debug/academic-server
+          KEL_E2E_BILLING_BIN: ${{ github.workspace }}/.e2e/billing/target/debug/billing-server
+          KEL_E2E_CHAT_BIN: ${{ github.workspace }}/.e2e/chat/target/debug/chat-server
+        run: python3 -B ops/e2e/suite.py
+
   gate-macos:
     name: gate-macos
     runs-on: macos-latest
