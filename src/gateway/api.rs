@@ -138,7 +138,12 @@ async fn authenticate(state: &Gateway, headers: &HeaderMap) -> Result<jwt::Claim
     let Some(token) = value.strip_prefix(b"Bearer ") else {
         return unauthorized("Unauthorized: Authorization header format must be Bearer {token}");
     };
-    let claims = match jwt::parse(token, state.cfg.jwt_secret.as_bytes(), SystemTime::now()) {
+    let claims = match jwt::parse_with_fallback(
+        token,
+        state.cfg.jwt_secret.as_bytes(),
+        state.cfg.jwt_secret_previous.as_deref().map(str::as_bytes),
+        SystemTime::now(),
+    ) {
         Ok(claims) => claims,
         Err(jwt::Failure::Rejected(message)) => {
             return unauthorized(&format!("Unauthorized: {message}"));
@@ -189,6 +194,31 @@ mod tests {
 
     #[test]
     fn route_guards_and_methods_are_explicit() {
+        assert_eq!(
+            route(&Method::GET, b"/api/v1/platform/secrets"),
+            Some((Guard::Platform, Upstream::Identity))
+        );
+        assert_eq!(
+            route(
+                &Method::POST,
+                b"/api/v1/platform/secrets/jwt-secret/rotations"
+            ),
+            Some((Guard::Platform, Upstream::Identity))
+        );
+        assert_eq!(
+            route(
+                &Method::POST,
+                b"/api/v1/platform/secrets/jwt-secret/rollback"
+            ),
+            Some((Guard::Platform, Upstream::Identity))
+        );
+        assert_eq!(
+            route(
+                &Method::POST,
+                b"/api/v1/platform/secrets/rotations/42/reports"
+            ),
+            Some((Guard::Platform, Upstream::Identity))
+        );
         assert_eq!(
             route(&Method::GET, b"/api/v1/platform/me"),
             Some((Guard::Platform, Upstream::Identity))
