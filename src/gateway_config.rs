@@ -14,6 +14,8 @@ pub struct Config {
     pub origin: Option<String>,
     /// HMAC key for gateway JWT verification, used byte-for-byte like Go.
     pub jwt_secret: String,
+    /// Optional previous HMAC key accepted during JWT_SECRET rotation.
+    pub jwt_secret_previous: Option<String>,
     /// Identity base exactly as configured: Go concatenates the session-check
     /// path onto the configured string rather than onto a normalized URL.
     pub identity_base: String,
@@ -226,6 +228,11 @@ impl Config {
             port,
             origin,
             jwt_secret: value("JWT_SECRET"),
+            jwt_secret_previous: {
+                let prev = value("JWT_SECRET_PREVIOUS");
+                let trimmed = prev.trim();
+                (!trimmed.is_empty()).then(|| trimmed.to_owned())
+            },
             identity_base: default("IDENTITY_SERVICE_URL", "http://localhost:8080"),
             redis,
             rate,
@@ -441,6 +448,24 @@ mod tests {
         assert!(ipv6.trusts("::fffe:0:1".parse().unwrap()));
         assert!(!ipv6.trusts("192.0.2.200".parse().unwrap()));
         assert!(!ipv6.trusts("::ffff:192.0.2.200".parse().unwrap()));
+    }
+
+    #[test]
+    fn optional_previous_jwt_secret_trimmed() {
+        assert_eq!(fixture(&[]).unwrap().jwt_secret_previous, None);
+        assert_eq!(
+            fixture(&[("JWT_SECRET_PREVIOUS", "   ")])
+                .unwrap()
+                .jwt_secret_previous,
+            None
+        );
+        assert_eq!(
+            fixture(&[("JWT_SECRET_PREVIOUS", "  old-secret  ")])
+                .unwrap()
+                .jwt_secret_previous
+                .as_deref(),
+            Some("old-secret")
+        );
     }
 
     #[test]

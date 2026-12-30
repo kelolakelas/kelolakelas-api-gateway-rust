@@ -40,6 +40,26 @@ const ALGORITHMS: [&str; 14] = [
     "PS384", "PS512", "EdDSA", "none",
 ];
 
+pub(crate) fn parse_with_fallback(
+    token: &[u8],
+    secret: &[u8],
+    previous_secret: Option<&[u8]>,
+    now: SystemTime,
+) -> Result<Claims, Failure> {
+    match parse(token, secret, now) {
+        Err(Failure::Rejected(ref message))
+            if message == "token signature is invalid: signature is invalid" =>
+        {
+            if let Some(prev) = previous_secret.filter(|p| !p.is_empty() && *p != secret) {
+                parse(token, prev, now)
+            } else {
+                Err(Failure::Rejected(message.clone()))
+            }
+        }
+        other => other,
+    }
+}
+
 pub(crate) fn parse(token: &[u8], secret: &[u8], now: SystemTime) -> Result<Claims, Failure> {
     let reject = |message: String| Failure::Rejected(message);
     let parts = split(token).ok_or_else(|| {
@@ -1115,6 +1135,54 @@ pub(crate) mod tests {
         for bad in ["", "-", "01", "1.", ".1", "1e", "+1", "1x", "0x1"] {
             assert!(!valid_number(bad), "{bad}");
         }
+    }
+
+    #[test]
+    fn dual_key_verification_supports_rotation_window() {
+        let old_secret = b"old-signing-secret";
+        let valid_old = sign_with(
+            r#"{"typ":"JWT","alg":"HS256"}"#,
+            r#"{"user_id":"u1","exp":200}"#,
+            old_secret,
+        );
+        let valid_new = sign(r#"{"user_id":"u2","exp":200}"#);
+        let unknown = sign_with(
+            r#"{"typ":"JWT","alg":"HS256"}"#,
+            r#"{"user_id":"u3","exp":200}"#,
+            b"unknown-secret",
+        );
+
+        assert_eq!(
+            parse_with_fallback(valid_new.as_bytes(), SECRET, Some(old_secret), at(100))
+                .unwrap()
+                .user_id,
+            "u2"
+        );
+        assert_eq!(
+            parse_with_fallback(valid_old.as_bytes(), SECRET, Some(old_secret), at(100))
+                .unwrap()
+                .user_id,
+            "u1"
+        );
+        assert_eq!(
+            parse_with_fallback(valid_old.as_bytes(), SECRET, None, at(100)),
+            Err(Failure::Rejected(
+                "token signature is invalid: signature is invalid".into()
+            ))
+        );
+        assert_eq!(
+            parse_with_fallback(unknown.as_bytes(), SECRET, Some(old_secret), at(100)),
+            Err(Failure::Rejected(
+                "token signature is invalid: signature is invalid".into()
+            ))
+        );
+        // Expired tokens signed with the previous secret remain rejected.
+        assert_eq!(
+            parse_with_fallback(valid_old.as_bytes(), SECRET, Some(old_secret), at(250)),
+            Err(Failure::Rejected(
+                "token has invalid claims: token is expired".into()
+            ))
+        );
     }
 
     #[test]

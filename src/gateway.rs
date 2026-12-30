@@ -246,6 +246,7 @@ async fn respond(
             matched,
             request.headers(),
             state.cfg.jwt_secret.as_bytes(),
+            state.cfg.jwt_secret_previous.as_deref().map(str::as_bytes),
             client_ip,
         );
         let key = limit::key(&subject, method.as_str(), path, window, now);
@@ -282,13 +283,15 @@ fn rate_limit_subject(
     matched: Option<(api::Guard, api::Upstream)>,
     headers: &HeaderMap,
     jwt_secret: &[u8],
+    jwt_secret_previous: Option<&[u8]>,
     client_ip: &str,
 ) -> String {
     if let Some((api::Guard::Tenant | api::Guard::Session | api::Guard::Platform, _)) = matched
         && let Some(token) = headers
             .get(header::AUTHORIZATION)
             .and_then(|value| value.as_bytes().strip_prefix(b"Bearer "))
-        && let Ok(claims) = jwt::parse(token, jwt_secret, SystemTime::now())
+        && let Ok(claims) =
+            jwt::parse_with_fallback(token, jwt_secret, jwt_secret_previous, SystemTime::now())
         && !claims.user_id.is_empty()
         && !claims.platform_pending
     {
@@ -609,40 +612,56 @@ mod tests {
         let public_route = Some((api::Guard::Public, api::Upstream::Identity));
 
         assert_eq!(
-            rate_limit_subject(tenant_route, &bearer(&valid), secret, "203.0.113.1"),
+            rate_limit_subject(tenant_route, &bearer(&valid), secret, None, "203.0.113.1"),
             "user:user-123"
         );
         assert_eq!(
-            rate_limit_subject(session_route, &bearer(&valid), secret, "203.0.113.1"),
+            rate_limit_subject(session_route, &bearer(&valid), secret, None, "203.0.113.1"),
             "user:user-123"
         );
         assert_eq!(
-            rate_limit_subject(platform_route, &bearer(&valid), secret, "203.0.113.1"),
+            rate_limit_subject(platform_route, &bearer(&valid), secret, None, "203.0.113.1"),
+            "user:user-123"
+        );
+        assert_eq!(
+            rate_limit_subject(
+                tenant_route,
+                &bearer(&wrong_sig),
+                secret,
+                Some(b"other-secret"),
+                "203.0.113.1"
+            ),
             "user:user-123"
         );
         // Public routes, unmatched routes, and unverified/expired/pending tokens fall back to IP.
         assert_eq!(
-            rate_limit_subject(public_route, &bearer(&valid), secret, "203.0.113.1"),
+            rate_limit_subject(public_route, &bearer(&valid), secret, None, "203.0.113.1"),
             "203.0.113.1"
         );
         assert_eq!(
-            rate_limit_subject(None, &bearer(&valid), secret, "203.0.113.1"),
+            rate_limit_subject(None, &bearer(&valid), secret, None, "203.0.113.1"),
             "203.0.113.1"
         );
         assert_eq!(
-            rate_limit_subject(tenant_route, &HeaderMap::new(), secret, "203.0.113.1"),
+            rate_limit_subject(tenant_route, &HeaderMap::new(), secret, None, "203.0.113.1"),
             "203.0.113.1"
         );
         assert_eq!(
-            rate_limit_subject(tenant_route, &bearer(&expired), secret, "203.0.113.1"),
+            rate_limit_subject(tenant_route, &bearer(&expired), secret, None, "203.0.113.1"),
             "203.0.113.1"
         );
         assert_eq!(
-            rate_limit_subject(tenant_route, &bearer(&wrong_sig), secret, "203.0.113.1"),
+            rate_limit_subject(
+                tenant_route,
+                &bearer(&wrong_sig),
+                secret,
+                None,
+                "203.0.113.1"
+            ),
             "203.0.113.1"
         );
         assert_eq!(
-            rate_limit_subject(tenant_route, &bearer(&pending), secret, "203.0.113.1"),
+            rate_limit_subject(tenant_route, &bearer(&pending), secret, None, "203.0.113.1"),
             "203.0.113.1"
         );
     }
