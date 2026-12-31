@@ -596,8 +596,10 @@ def run_flows(gw: int, billing_port: int, dbs: dict[str, str], internal_cred: st
     print("[PASS] Flow 4: Chat REST + Realtime WebSocket via Gateway", flush=True)
 
     # Flow 5: Gateway Redis Rate-Limit 429
+    # RATE_LIMIT_LOGIN_REQUESTS=12 across a 60s fixed-window minute boundary can
+    # allow up to 12 + 12 = 24 requests before triggering 429.
     saw_429 = False
-    for _ in range(20):
+    for _ in range(26):
         st, hdrs, _ = json_req(gw, "POST", "/api/v1/auth/login", {"email": "rate@e2e.test", "password": "wrong"})
         if st == 429:
             assert hdrs.get("retry-after"), "429 missing Retry-After"
