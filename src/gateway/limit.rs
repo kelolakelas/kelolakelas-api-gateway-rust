@@ -2,11 +2,14 @@
 //! pinned Go `RateLimitMiddleware` and gin's `Context.ClientIP` with the
 //! gateway's `ClientIPTrust` policy (KEL-62).
 
-use std::{net::IpAddr, time::Duration};
+use std::{
+    net::IpAddr,
+    sync::Mutex,
+    time::{Duration, Instant},
+};
 
 use axum::http::HeaderMap;
 use redis::{AsyncConnectionConfig, aio::MultiplexedConnection};
-use tokio::sync::Mutex;
 
 use crate::gateway_config::ClientIpTrust;
 
@@ -23,10 +26,34 @@ return tostring(current) .. ':' .. tostring(redis.call('TTL', KEYS[1]))
 /// go-redis defaults: 5 s dial, 3 s read/write.
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
 const RESPONSE_TIMEOUT: Duration = Duration::from_secs(3);
+const RECONNECT_BACKOFF: Duration = Duration::from_secs(1);
+
+#[derive(Default)]
+struct ConnState {
+    conn: Option<(u64, MultiplexedConnection)>,
+    generation: u64,
+    connecting: bool,
+    retry_at: Option<Instant>,
+}
+
+struct ConnectingGuard<'a> {
+    state: &'a Mutex<ConnState>,
+    finished: bool,
+}
+
+impl Drop for ConnectingGuard<'_> {
+    fn drop(&mut self) {
+        let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        state.connecting = false;
+        if !self.finished {
+            state.retry_at = Some(Instant::now() + RECONNECT_BACKOFF);
+        }
+    }
+}
 
 pub(super) struct Limiter {
     client: Option<redis::Client>,
-    connection: Mutex<Option<MultiplexedConnection>>,
+    connection: Mutex<ConnState>,
 }
 
 pub(super) enum Verdict {
@@ -43,7 +70,7 @@ impl Limiter {
     pub(super) fn new(client: Option<redis::Client>) -> Self {
         Self {
             client,
-            connection: Mutex::new(None),
+            connection: Mutex::new(ConnState::default()),
         }
     }
 
@@ -89,27 +116,55 @@ impl Limiter {
         }
     }
 
+    async fn connect(
+        &self,
+        client: &redis::Client,
+    ) -> Result<(u64, MultiplexedConnection), &'static str> {
+        {
+            let mut state = self.connection.lock().unwrap_or_else(|e| e.into_inner());
+            if let Some((generation, connection)) = &state.conn {
+                return Ok((*generation, connection.clone()));
+            }
+            if state.connecting || state.retry_at.is_some_and(|at| Instant::now() < at) {
+                return Err("Redis connection unavailable");
+            }
+            state.connecting = true;
+        }
+        let mut guard = ConnectingGuard {
+            state: &self.connection,
+            finished: false,
+        };
+        let config = AsyncConnectionConfig::new()
+            .set_connection_timeout(Some(CONNECT_TIMEOUT))
+            .set_response_timeout(Some(RESPONSE_TIMEOUT));
+        let result = client
+            .get_multiplexed_async_connection_with_config(&config)
+            .await;
+        guard.finished = true;
+        let mut state = self.connection.lock().unwrap_or_else(|e| e.into_inner());
+        state.connecting = false;
+        match result {
+            Ok(connection) => {
+                state.generation = state.generation.wrapping_add(1);
+                let generation = state.generation;
+                state.conn = Some((generation, connection.clone()));
+                state.retry_at = None;
+                Ok((generation, connection))
+            }
+            Err(_) => {
+                state.retry_at = Some(Instant::now() + RECONNECT_BACKOFF);
+                Err("Redis connection setup failed")
+            }
+        }
+    }
+
     async fn eval(
         &self,
         client: &redis::Client,
         key: &[u8],
         window: u64,
     ) -> Result<String, &'static str> {
-        let mut slot = self.connection.lock().await;
-        let mut connection = match slot.as_ref() {
-            Some(connection) => connection.clone(),
-            None => {
-                let config = AsyncConnectionConfig::new()
-                    .set_connection_timeout(Some(CONNECT_TIMEOUT))
-                    .set_response_timeout(Some(RESPONSE_TIMEOUT));
-                let connection = client
-                    .get_multiplexed_async_connection_with_config(&config)
-                    .await
-                    .map_err(|_| "Redis connection setup failed")?;
-                slot.insert(connection).clone()
-            }
-        };
-        drop(slot);
+        let (generation, mut connection) = self.connect(client).await?;
         let reply = redis::cmd("EVAL")
             .arg(SCRIPT)
             .arg(1)
@@ -120,8 +175,12 @@ impl Limiter {
         if let Err(error) = &reply
             && (error.is_io_error() || error.is_connection_dropped() || error.is_timeout())
         {
-            // Reconnect on the next request instead of reusing a dead socket.
-            *self.connection.lock().await = None;
+            // Reconnect on the next request instead of reusing a dead socket,
+            // without wiping a newer connection established concurrently.
+            let mut state = self.connection.lock().unwrap_or_else(|e| e.into_inner());
+            if state.conn.as_ref().is_some_and(|(g, _)| *g == generation) {
+                state.conn = None;
+            }
         }
         // A Redis error can carry server-supplied text; keep it out of logs.
         reply.map_err(|_| "Redis rate-limit command failed")
@@ -276,5 +335,29 @@ mod tests {
         for bad in ["3", "3:1:1", "a:1", "3:", " 3:1", "3:1 "] {
             assert_eq!(parse_result(bad), None, "{bad}");
         }
+    }
+
+    #[tokio::test]
+    async fn concurrent_call_fails_open_while_connect_hangs() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let accept_task = tokio::spawn(async move {
+            let mut sockets = Vec::new();
+            while let Ok((socket, _)) = listener.accept().await {
+                sockets.push(socket);
+            }
+        });
+        let client = redis::Client::open(format!("redis://{addr}/")).unwrap();
+        let limiter = std::sync::Arc::new(Limiter::new(Some(client)));
+        let first_limiter = limiter.clone();
+        let first = tokio::spawn(async move { first_limiter.count(b"rate_limit:a", 10, 60).await });
+        tokio::time::sleep(Duration::from_millis(20)).await;
+        let started = Instant::now();
+        let second = limiter.count(b"rate_limit:b", 10, 60).await;
+        let elapsed = started.elapsed();
+        assert!(matches!(second, Verdict::FailOpen));
+        assert!(elapsed < Duration::from_millis(200), "took {elapsed:?}");
+        first.abort();
+        accept_task.abort();
     }
 }

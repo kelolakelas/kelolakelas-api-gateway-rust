@@ -79,8 +79,22 @@ async fn serve(
             _ = &mut stop => break,
             _ = connections.join_next(), if !connections.is_empty() => {},
             accepted = listener.accept() => match accepted {
-                Ok((stream, peer)) => { connections.spawn(connection(stream, peer, router.clone(), limits, subscribed.clone())); }
-                Err(error) => return Err(error),
+                Ok((stream, peer)) => {
+                    let _ = stream.set_nodelay(true);
+                    connections.spawn(connection(stream, peer, router.clone(), limits, subscribed.clone()));
+                }
+                Err(error) => {
+                    let message = error.to_string();
+                    crate::gateway::log::error(
+                        "HTTP accept failed; backing off",
+                        &[("error", crate::gateway::log::Field::Str(&message))],
+                    );
+                    tokio::select! {
+                        biased;
+                        _ = &mut stop => break,
+                        _ = tokio::time::sleep(Duration::from_millis(100)) => {}
+                    }
+                }
             }
         }
     }
