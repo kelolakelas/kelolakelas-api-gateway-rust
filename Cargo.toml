@@ -36,3 +36,8 @@ ring = "0.17"
 
 [dev-dependencies]
 uuid = { version = "1", features = ["v4", "serde"] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "debuginfo"

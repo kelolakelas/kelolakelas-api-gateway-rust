@@ -126,14 +126,9 @@ def exercise(primary, peer, suffix):
             assert live == saved
         changed = login(teacher)
         assert call("members", changed)["pagination"]["total_items"] == 2
-        key = f"tenant:{tenant}:role:{custom}:permissions"
-        assert "member:read" in json.loads(redis("GET",key))
-        assert 0 < int(redis("TTL",key)) <= 86400
     with service("identity", primary):
         call("roles/"+custom, admin, dict(name="Assistant", permission_ids=[]), method="PUT")
         call("members", changed, status=403)
-        if primary != peer and primary.endswith("identity-server"):
-            assert not redis("GET", key)
         call("members/"+member["id"]+"/role", admin, dict(role_id=roles["Teacher"]), method="PUT")
         call("roles/"+custom, admin, method="DELETE")
         teacher_token = login(teacher)

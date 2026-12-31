@@ -2,7 +2,7 @@ mod api;
 mod assets;
 mod jwt;
 mod limit;
-mod log;
+pub(crate) mod log;
 mod proxy;
 
 use std::{

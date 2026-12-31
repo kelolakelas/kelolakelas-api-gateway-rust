@@ -44,20 +44,27 @@ pub(super) struct Transport {
 
 impl Transport {
     pub(super) fn new() -> io::Result<Self> {
+        let mut http_connector = HttpConnector::new();
+        http_connector.set_nodelay(true);
+        http_connector.enforce_http(false);
         let http = HttpsConnectorBuilder::new()
             .with_native_roots()?
             .https_or_http()
-            .enable_http1();
+            .enable_http1()
+            .enable_http2()
+            .wrap_connector(http_connector);
+        // An HTTP/1.1 Upgrade must not negotiate h2 via TLS ALPN.
+        let mut ws_connector = HttpConnector::new();
+        ws_connector.set_nodelay(true);
+        ws_connector.enforce_http(false);
+        let websocket = HttpsConnectorBuilder::new()
+            .with_native_roots()?
+            .https_or_http()
+            .enable_http1()
+            .wrap_connector(ws_connector);
         Ok(Self {
-            http: pool(http.enable_http2().build()),
-            // An HTTP/1.1 Upgrade must not negotiate h2 via TLS ALPN.
-            websocket: pool(
-                HttpsConnectorBuilder::new()
-                    .with_native_roots()?
-                    .https_or_http()
-                    .enable_http1()
-                    .build(),
-            ),
+            http: pool(http),
+            websocket: pool(websocket),
         })
     }
 }
